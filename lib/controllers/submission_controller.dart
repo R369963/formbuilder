@@ -4,10 +4,14 @@ import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
  
 import '../models/submission_model.dart';
+import '../models/storage_config_model.dart';
 import '../services/offline_sync_service.dart';
+import '../services/storage_integration_service.dart';
+import '../controllers/auth_controller.dart';
 
 class SubmissionController extends GetxController {
   final OfflineSyncService _syncService = Get.find<OfflineSyncService>();
+  final StorageIntegrationService _integrationService = StorageIntegrationService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
   final RxBool isOnline = true.obs;
@@ -43,10 +47,35 @@ class SubmissionController extends GetxController {
     }
   }
 
+  Future<CompanyStorageConfig?> _fetchStorageConfig(String companyId) async {
+    try {
+      final doc = await _firestore.collection('storage_configs').doc(companyId).get();
+      if (doc.exists) {
+        return CompanyStorageConfig.fromJson(doc.data()!, companyId);
+      }
+    } catch (e) {
+      print('Error fetching storage config: $e');
+    }
+    return null;
+  }
+
   Future<void> submitForm(FormSubmission submission) async {
     if (isOnline.value) {
       try {
-        await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+        final AuthController authController = Get.find<AuthController>();
+        final String? companyId = authController.currentUser.value?.companyId;
+        
+        CompanyStorageConfig? config;
+        if (companyId != null) {
+          config = await _fetchStorageConfig(companyId);
+        }
+
+        if (config != null && config.storageType != StorageType.defaultFirebase) {
+          await _integrationService.submitData(submission, config);
+        } else {
+          await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+        }
+
         submission.synced = true;
         Get.snackbar('Success', 'Form submitted successfully!', snackPosition: SnackPosition.BOTTOM);
       } catch (e) {
@@ -66,9 +95,21 @@ class SubmissionController extends GetxController {
   Future<void> syncNow() async {
     if (pendingSubmissions.isEmpty) return;
 
+    final AuthController authController = Get.find<AuthController>();
+    final String? companyId = authController.currentUser.value?.companyId;
+    
+    CompanyStorageConfig? config;
+    if (companyId != null) {
+      config = await _fetchStorageConfig(companyId);
+    }
+
     for (var submission in pendingSubmissions.toList()) {
       try {
-        await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+        if (config != null && config.storageType != StorageType.defaultFirebase) {
+          await _integrationService.submitData(submission, config);
+        } else {
+          await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+        }
         await _syncService.markSubmissionAsSynced(submission.id);
       } catch (e) {
         print("Failed to sync submission ${submission.id}: $e");

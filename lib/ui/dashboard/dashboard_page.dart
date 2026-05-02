@@ -7,6 +7,7 @@ import '../builder/form_builder_page.dart';
 import '../auth/login_page.dart';
 import '../../services/admin_service.dart';
 import '../admin/submissions_viewer.dart';
+import '../admin/storage_settings_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({Key? key}) : super(key: key);
@@ -36,6 +37,13 @@ class DashboardPage extends StatelessWidget {
             },
             icon: const Icon(Icons.person_add),
             label: const Text('Invite Users'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Storage Settings',
+            onPressed: () {
+              Get.to(() => const StorageSettingsPage());
+            },
           ),
           const SizedBox(width: 8),
           IconButton(
