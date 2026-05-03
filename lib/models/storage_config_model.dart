@@ -11,10 +11,8 @@ class CompanyStorageConfig {
   final String companyId;
   final StorageType storageType;
   
-  // Google Sheets & Drive
-  final String? googleSheetId;
-  final String? googleDriveFolderId;
-  final String? googleServiceAccountJson; // Stores the JSON string
+  // Google Sheets (via Apps Script Webhook)
+  final String? googleAppsScriptUrl;
 
   // Custom Firebase
   final String? customFirebaseApiKey;
@@ -30,9 +28,7 @@ class CompanyStorageConfig {
   CompanyStorageConfig({
     required this.companyId,
     this.storageType = StorageType.defaultFirebase,
-    this.googleSheetId,
-    this.googleDriveFolderId,
-    this.googleServiceAccountJson,
+    this.googleAppsScriptUrl,
     this.customFirebaseApiKey,
     this.customFirebaseProjectId,
     this.customFirebaseStorageBucket,
@@ -49,9 +45,7 @@ class CompanyStorageConfig {
         (e) => e.name == json['storageType'],
         orElse: () => StorageType.defaultFirebase,
       ),
-      googleSheetId: json['googleSheetId'],
-      googleDriveFolderId: json['googleDriveFolderId'],
-      googleServiceAccountJson: json['googleServiceAccountJson'],
+      googleAppsScriptUrl: json['googleAppsScriptUrl'],
       customFirebaseApiKey: json['customFirebaseApiKey'],
       customFirebaseProjectId: json['customFirebaseProjectId'],
       customFirebaseStorageBucket: json['customFirebaseStorageBucket'],
@@ -65,9 +59,7 @@ class CompanyStorageConfig {
   Map<String, dynamic> toJson() {
     return {
       'storageType': storageType.name,
-      'googleSheetId': googleSheetId,
-      'googleDriveFolderId': googleDriveFolderId,
-      'googleServiceAccountJson': googleServiceAccountJson,
+      'googleAppsScriptUrl': googleAppsScriptUrl,
       'customFirebaseApiKey': customFirebaseApiKey,
       'customFirebaseProjectId': customFirebaseProjectId,
       'customFirebaseStorageBucket': customFirebaseStorageBucket,

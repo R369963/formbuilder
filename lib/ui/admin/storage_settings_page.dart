@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/storage_config_model.dart';
@@ -19,9 +20,41 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
   StorageType _selectedType = StorageType.defaultFirebase;
   
   // Google Controllers
-  final TextEditingController _sheetIdController = TextEditingController();
-  final TextEditingController _driveFolderController = TextEditingController();
-  final TextEditingController _serviceAccountController = TextEditingController();
+  final TextEditingController _appsScriptUrlController = TextEditingController();
+
+  final String _appsScriptCode = '''
+function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var data = JSON.parse(e.postData.contents);
+    
+    // Replace with your Google Drive Folder ID for file uploads
+    var driveFolderId = "YOUR_DRIVE_FOLDER_ID_HERE"; 
+    var folder = DriveApp.getFolderById(driveFolderId);
+    
+    var processedAnswers = {};
+    for (var key in data.answers) {
+      var answerValue = data.answers[key].toString();
+      
+      if (answerValue.startsWith("data:") && answerValue.indexOf(";base64,") !== -1) {
+        var mimeType = answerValue.split(";")[0].split(":")[1];
+        var base64Data = answerValue.split(",")[1];
+        var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, "UploadedFile_" + key);
+        var driveFile = folder.createFile(blob);
+        processedAnswers[key] = driveFile.getUrl(); 
+      } else {
+        processedAnswers[key] = answerValue;
+      }
+    }
+    
+    var rowData = [data.id, data.createdAt, data.userId, JSON.stringify(processedAnswers)];
+    sheet.appendRow(rowData);
+    
+    return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": error.toString()})).setMimeType(ContentService.MimeType.JSON);
+  }
+}''';
 
   // Supabase Controllers
   final TextEditingController _supabaseUrlController = TextEditingController();
@@ -51,9 +84,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
         setState(() {
           _selectedType = config.storageType;
           
-          _sheetIdController.text = config.googleSheetId ?? '';
-          _driveFolderController.text = config.googleDriveFolderId ?? '';
-          _serviceAccountController.text = config.googleServiceAccountJson ?? '';
+          _appsScriptUrlController.text = config.googleAppsScriptUrl ?? '';
           
           _supabaseUrlController.text = config.supabaseUrl ?? '';
           _supabaseKeyController.text = config.supabaseAnonKey ?? '';
@@ -77,9 +108,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     final config = CompanyStorageConfig(
       companyId: companyId,
       storageType: _selectedType,
-      googleSheetId: _sheetIdController.text,
-      googleDriveFolderId: _driveFolderController.text,
-      googleServiceAccountJson: _serviceAccountController.text,
+      googleAppsScriptUrl: _appsScriptUrlController.text,
       supabaseUrl: _supabaseUrlController.text,
       supabaseAnonKey: _supabaseKeyController.text,
       customFirebaseProjectId: _firebaseProjectIdController.text,
@@ -168,25 +197,53 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Google Sheets & Drive Integration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text('Google Sheets Integration (No Auth)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
-        TextField(
-          controller: _sheetIdController,
-          decoration: const InputDecoration(labelText: 'Google Sheet ID', border: OutlineInputBorder()),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('How to set this up:', style: TextStyle(fontWeight: FontWeight.bold)),
+              SizedBox(height: 4),
+              Text('1. Open your Google Sheet, click Extensions > Apps Script.'),
+              Text('2. Paste the provided script code.'),
+              Text('3. Click Deploy > New Deployment. Select "Web App".'),
+              Text('4. Set "Who has access" to "Anyone" and deploy.'),
+              Text('5. Copy the resulting Web App URL and paste it below.'),
+            ]
+          )
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(8)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Apps Script Code:', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              SelectableText(_appsScriptCode, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('Copy Code'),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: _appsScriptCode));
+                  Get.snackbar('Copied', 'Apps Script code copied to clipboard');
+                },
+              )
+            ]
+          )
         ),
         const SizedBox(height: 16),
         TextField(
-          controller: _driveFolderController,
-          decoration: const InputDecoration(labelText: 'Drive Folder ID (for files)', border: OutlineInputBorder()),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _serviceAccountController,
-          maxLines: 5,
+          controller: _appsScriptUrlController,
           decoration: const InputDecoration(
-            labelText: 'Service Account JSON Credentials', 
+            labelText: 'Google Apps Script Web App URL', 
             border: OutlineInputBorder(),
-            hintText: 'Paste the entire JSON file contents here',
+            hintText: 'https://script.google.com/macros/s/.../exec'
           ),
         ),
       ],
