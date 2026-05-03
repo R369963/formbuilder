@@ -8,7 +8,7 @@ import '../firebase_options.dart';
 class SuperAdminService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  /// Creates a new Company Admin without logging out the current Super Admin.
+  ///  create a new Company Admin without logging out the current Super Admin.
   /// It achieves this by creating a secondary Firebase App instance just for the creation flow.
   Future<void> createCompanyAdmin({
     required String companyName,
