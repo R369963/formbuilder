@@ -35,12 +35,19 @@ class FormSubmission {
   }
 
   Map<String, dynamic> toJson() {
+    Map<String, dynamic> safeAnswers = {};
+    for (var entry in answers.entries) {
+      safeAnswers[entry.key] = entry.value is DateTime 
+          ? (entry.value as DateTime).toIso8601String() 
+          : entry.value;
+    }
+
     return {
       'id': id,
       'formId': formId,
       'userId': userId,
       'companyId': companyId,
-      'answers': answers,
+      'answers': safeAnswers,
       'createdAt': createdAt.toIso8601String(),
       'synced': synced,
     };

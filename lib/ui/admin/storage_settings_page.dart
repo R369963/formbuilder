@@ -25,8 +25,14 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
   final String _appsScriptCode = '''
 function doPost(e) {
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
+    
+    var sheetName = data.formName || "Submissions";
+    var sheet = ss.getSheetByName(sheetName);
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+    }
     
     // Replace with your Google Drive Folder ID for file uploads
     var driveFolderId = "YOUR_DRIVE_FOLDER_ID_HERE"; 

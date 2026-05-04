@@ -50,14 +50,19 @@ class StorageIntegrationService {
         String finalKey = questionTitles[key] ?? key;
         dynamic finalValue = entry.value;
 
-        if (val.startsWith('/') && (val.endsWith('.jpg') || val.endsWith('.png') || val.endsWith('.mp4') || val.endsWith('.m4a') || val.endsWith('.pdf'))) {
+        if (finalValue is DateTime) {
+          finalValue = finalValue.toIso8601String();
+        }
+
+        final valLower = val.toLowerCase();
+        if (val.startsWith('/') && (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg') || valLower.endsWith('.png') || valLower.endsWith('.mp4') || valLower.endsWith('.m4a') || valLower.endsWith('.pdf'))) {
           try {
             // Determine basic mime type
             String mimeType = 'application/octet-stream';
-            if (val.endsWith('.jpg') || val.endsWith('.jpeg')) mimeType = 'image/jpeg';
-            else if (val.endsWith('.png')) mimeType = 'image/png';
-            else if (val.endsWith('.mp4')) mimeType = 'video/mp4';
-            else if (val.endsWith('.pdf')) mimeType = 'application/pdf';
+            if (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg')) mimeType = 'image/jpeg';
+            else if (valLower.endsWith('.png')) mimeType = 'image/png';
+            else if (valLower.endsWith('.mp4')) mimeType = 'video/mp4';
+            else if (valLower.endsWith('.pdf')) mimeType = 'application/pdf';
             
             if (!kIsWeb) {
               final file = File(val);

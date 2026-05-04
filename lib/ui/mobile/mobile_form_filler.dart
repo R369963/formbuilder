@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:camera/camera.dart';
+import 'package:record/record.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:video_player/video_player.dart';
+import 'dart:async';
 import '../../models/form_models.dart';
 import '../../models/submission_model.dart';
 import '../../controllers/auth_controller.dart';
@@ -114,9 +122,9 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.email:
       case QuestionType.number:
       case QuestionType.phone:
-      case QuestionType.fileUpload:
         return TextField(
           decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+          keyboardType: question.type == QuestionType.number ? TextInputType.number : (question.type == QuestionType.phone ? TextInputType.phone : TextInputType.text),
           onChanged: (val) => _answers[question.id] = val,
         );
         
@@ -140,7 +148,60 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
           )).toList(),
         );
 
-      // Implement other types as basic placeholders for the demo
+      case QuestionType.dropdown:
+        return DropdownButtonFormField<String>(
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+          items: question.options.map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label))).toList(),
+          onChanged: (val) {
+             if (val != null) setState(() => _answers[question.id] = val);
+          },
+        );
+
+      case QuestionType.rating:
+        return _MobileInteractiveRating(
+          maxRating: question.ratingScale ?? 5,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.opinionScale:
+        return _MobileInteractiveOpinionScale(
+          maxScale: question.ratingScale ?? 10,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.fileUpload:
+        return _MobileInteractiveMediaButton(
+          icon: Icons.upload_file, 
+          initialLabel: 'Choose File', 
+          type: question.type,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.location:
+        return _MobileInteractiveMediaButton(
+          icon: Icons.location_on, 
+          initialLabel: 'Get Location', 
+          type: question.type,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.photo:
+      case QuestionType.video:
+        return _MobileLiveCameraCapture(
+          type: question.type,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.audio:
+        return _MobileLiveAudioCapture(
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.dateTime:
+        return _MobileInteractiveDateTime(
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
       default:
         return TextField(
            decoration: InputDecoration(
@@ -151,5 +212,509 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
            onChanged: (val) => _answers[question.id] = val,
         );
     }
+  }
+}
+
+class _MobileInteractiveMediaButton extends StatefulWidget {
+  final IconData icon;
+  final String initialLabel;
+  final QuestionType type;
+  final Function(String) onChanged;
+  const _MobileInteractiveMediaButton({Key? key, required this.icon, required this.initialLabel, required this.type, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveMediaButtonState createState() => __MobileInteractiveMediaButtonState();
+}
+class __MobileInteractiveMediaButtonState extends State<_MobileInteractiveMediaButton> {
+  bool _completed = false;
+  String? _label;
+
+  @override
+  void initState() {
+    super.initState();
+    _label = widget.initialLabel;
+  }
+
+  Future<void> _handleTap() async {
+    try {
+      if (widget.type == QuestionType.photo || widget.type == QuestionType.video) {
+        final ImagePicker picker = ImagePicker();
+        XFile? file = widget.type == QuestionType.photo
+            ? await picker.pickImage(source: ImageSource.camera)
+            : await picker.pickVideo(source: ImageSource.camera);
+        if (file != null) {
+          setState(() {
+            _completed = true;
+            _label = file.name;
+          });
+          widget.onChanged(file.path);
+        }
+      } else if (widget.type == QuestionType.fileUpload || widget.type == QuestionType.audio) {
+        FilePickerResult? result = await FilePicker.platform.pickFiles(
+          type: widget.type == QuestionType.audio ? FileType.audio : FileType.any,
+        );
+        if (result != null) {
+          setState(() {
+            _completed = true;
+            _label = result.files.single.name;
+          });
+          if (result.files.single.path != null) {
+            widget.onChanged(result.files.single.path!);
+          } else {
+            widget.onChanged(result.files.single.name);
+          }
+        }
+      } else if (widget.type == QuestionType.location) {
+        bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+        if (!serviceEnabled) {
+          Get.snackbar('Error', 'Location services are disabled.');
+          return;
+        }
+        LocationPermission permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+          if (permission == LocationPermission.denied) {
+            Get.snackbar('Error', 'Location permissions are denied');
+            return;
+          }
+        }
+        if (permission == LocationPermission.deniedForever) {
+          Get.snackbar('Error', 'Location permissions are permanently denied.');
+          return;
+        }
+        Position position = await Geolocator.getCurrentPosition();
+        String locStr = '${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)}';
+        setState(() {
+          _completed = true;
+          _label = locStr;
+        });
+        widget.onChanged(locStr);
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Action failed: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        onPressed: _handleTap,
+        icon: Icon(_completed ? Icons.check_circle : widget.icon, color: _completed ? Colors.green : null),
+        label: Text(_label ?? '', style: TextStyle(color: _completed ? Colors.green : null)),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          side: _completed ? const BorderSide(color: Colors.green) : null,
+        ),
+      )
+    );
+  }
+}
+
+class _MobileInteractiveRating extends StatefulWidget {
+  final int maxRating;
+  final Function(int) onChanged;
+  const _MobileInteractiveRating({Key? key, required this.maxRating, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveRatingState createState() => __MobileInteractiveRatingState();
+}
+class __MobileInteractiveRatingState extends State<_MobileInteractiveRating> {
+  int _rating = 0;
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(widget.maxRating, (index) => GestureDetector(
+        onTap: () {
+          setState(() => _rating = index + 1);
+          widget.onChanged(_rating);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(4.0),
+          child: Icon(
+            index < _rating ? Icons.star : Icons.star_border, 
+            color: Colors.amber, 
+            size: 40
+          ),
+        ),
+      )),
+    );
+  }
+}
+
+class _MobileInteractiveOpinionScale extends StatefulWidget {
+  final int maxScale;
+  final Function(int) onChanged;
+  const _MobileInteractiveOpinionScale({Key? key, required this.maxScale, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveOpinionScaleState createState() => __MobileInteractiveOpinionScaleState();
+}
+class __MobileInteractiveOpinionScaleState extends State<_MobileInteractiveOpinionScale> {
+  int? _selected;
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      children: List.generate(widget.maxScale, (index) => GestureDetector(
+        onTap: () {
+          setState(() => _selected = index);
+          widget.onChanged(index + 1);
+        },
+        child: Container(
+          width: 44, height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _selected == index ? Colors.blue : Colors.transparent,
+            border: Border.all(color: Colors.blue), 
+            borderRadius: BorderRadius.circular(4)
+          ),
+          child: Text('${index + 1}', style: TextStyle(color: _selected == index ? Colors.white : Colors.blue, fontWeight: FontWeight.bold, fontSize: 16)),
+        ),
+      )),
+    );
+  }
+}
+
+class _MobileInteractiveDateTime extends StatefulWidget {
+  final Function(DateTime) onChanged;
+  const _MobileInteractiveDateTime({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveDateTimeState createState() => __MobileInteractiveDateTimeState();
+}
+class __MobileInteractiveDateTimeState extends State<_MobileInteractiveDateTime> {
+  DateTime? _selectedDate;
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      readOnly: true,
+      onTap: () async {
+        final date = await showDatePicker(
+          context: context, 
+          initialDate: DateTime.now(), 
+          firstDate: DateTime(2000), 
+          lastDate: DateTime(2100)
+        );
+        if (date != null) {
+          setState(() => _selectedDate = date);
+          widget.onChanged(date);
+        }
+      },
+      decoration: InputDecoration(
+        border: const OutlineInputBorder(),
+        hintText: _selectedDate == null ? 'Select Date' : '${_selectedDate!.toLocal()}'.split(' ')[0],
+        suffixIcon: const Icon(Icons.calendar_today)
+      )
+    );
+  }
+}
+
+class _MobileLiveCameraCapture extends StatefulWidget {
+  final QuestionType type;
+  final Function(String) onChanged;
+  
+  const _MobileLiveCameraCapture({Key? key, required this.type, required this.onChanged}) : super(key: key);
+  @override
+  __MobileLiveCameraCaptureState createState() => __MobileLiveCameraCaptureState();
+}
+
+class __MobileLiveCameraCaptureState extends State<_MobileLiveCameraCapture> {
+  CameraController? _controller;
+  List<CameraDescription>? _cameras;
+  bool _isRecording = false;
+  XFile? _capturedFile;
+  VideoPlayerController? _videoController;
+  bool _isCameraActive = false;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  Future<void> _initCamera() async {
+    try {
+      _cameras = await availableCameras();
+      if (_cameras != null && _cameras!.isNotEmpty) {
+        _controller = CameraController(_cameras![0], ResolutionPreset.medium);
+        await _controller!.initialize();
+        if (mounted) setState(() {});
+      }
+    } catch (e) {
+      Get.snackbar('Camera Error', e.toString());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    _videoController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _takePhoto() async {
+    if (_controller == null || !_controller!.value.isInitialized) return;
+    try {
+      final file = await _controller!.takePicture();
+      setState(() => _capturedFile = file);
+      widget.onChanged(file.path);
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to take photo: $e');
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (_controller == null || !_controller!.value.isInitialized) return;
+    try {
+      await _controller!.startVideoRecording();
+      setState(() => _isRecording = true);
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to start recording: $e');
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (_controller == null || !_controller!.value.isRecordingVideo) return;
+    try {
+      final file = await _controller!.stopVideoRecording();
+      setState(() {
+        _isRecording = false;
+        _capturedFile = file;
+      });
+      widget.onChanged(file.path);
+      _videoController = VideoPlayerController.networkUrl(Uri.parse(file.path));
+      await _videoController!.initialize();
+      setState((){});
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to stop recording: $e');
+    }
+  }
+
+  void _retake() {
+    setState(() {
+      _capturedFile = null;
+      _videoController?.dispose();
+      _videoController = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_capturedFile != null) {
+      return Container(
+        decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            if (widget.type == QuestionType.photo)
+              Image.network(_capturedFile!.path, height: 200, fit: BoxFit.contain)
+            else if (widget.type == QuestionType.video && _videoController != null && _videoController!.value.isInitialized)
+              SizedBox(
+                height: 200, 
+                child: AspectRatio(
+                  aspectRatio: _videoController!.value.aspectRatio,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      VideoPlayer(_videoController!),
+                      IconButton(
+                        icon: Icon(_videoController!.value.isPlaying ? Icons.pause : Icons.play_arrow, color: Colors.white, size: 40),
+                        onPressed: () {
+                          setState(() {
+                            _videoController!.value.isPlaying ? _videoController!.pause() : _videoController!.play();
+                          });
+                        },
+                      )
+                    ]
+                  )
+                )
+              ),
+            const SizedBox(height: 16),
+            Text('Captured: ${_capturedFile!.name}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(onPressed: _retake, icon: const Icon(Icons.refresh), label: const Text('Retake'))
+          ],
+        ),
+      );
+    }
+
+    if (!_isCameraActive) {
+      return Container(
+        height: 100,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+        child: ElevatedButton.icon(
+          onPressed: () {
+            setState(() => _isCameraActive = true);
+            _initCamera();
+          },
+          icon: Icon(widget.type == QuestionType.photo ? Icons.camera_alt : Icons.videocam),
+          label: Text(widget.type == QuestionType.photo ? 'Open Camera' : 'Start Video Record'),
+        ),
+      );
+    }
+
+    if (_controller == null || !_controller!.value.isInitialized) {
+      return Container(height: 200, alignment: Alignment.center, color: Colors.grey.shade200, child: const CircularProgressIndicator());
+    }
+
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 300,
+            width: double.infinity,
+            child: Container(
+              color: Colors.black,
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: _controller!.value.aspectRatio,
+                  child: CameraPreview(_controller!),
+                )
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(16),
+            child: widget.type == QuestionType.photo
+              ? ElevatedButton.icon(onPressed: _takePhoto, icon: const Icon(Icons.camera_alt), label: const Text('Take Photo'))
+              : ElevatedButton.icon(
+                  onPressed: _isRecording ? _stopRecording : _startRecording, 
+                  icon: Icon(_isRecording ? Icons.stop : Icons.videocam), 
+                  label: Text(_isRecording ? 'Stop Recording' : 'Start Recording'),
+                  style: ElevatedButton.styleFrom(backgroundColor: _isRecording ? Colors.red : Colors.blue, foregroundColor: Colors.white),
+                ),
+          )
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileLiveAudioCapture extends StatefulWidget {
+  final Function(String) onChanged;
+  
+  const _MobileLiveAudioCapture({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __MobileLiveAudioCaptureState createState() => __MobileLiveAudioCaptureState();
+}
+
+class __MobileLiveAudioCaptureState extends State<_MobileLiveAudioCapture> {
+  late final AudioRecorder _audioRecorder;
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  bool _isRecording = false;
+  String? _audioPath;
+  String? _fileName;
+  bool _isPlaying = false;
+  StreamSubscription<PlayerState>? _playerStateSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _audioRecorder = AudioRecorder();
+    _playerStateSubscription = _audioPlayer.onPlayerStateChanged.listen((state) {
+      if (mounted) setState(() => _isPlaying = state == PlayerState.playing);
+    });
+  }
+
+  @override
+  void dispose() {
+    _playerStateSubscription?.cancel();
+    _audioRecorder.dispose();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startRecording() async {
+    try {
+      if (await _audioRecorder.hasPermission()) {
+        await _audioRecorder.start(const RecordConfig(), path: ''); 
+        setState(() => _isRecording = true);
+      } else {
+        Get.snackbar('Error', 'Microphone permission denied');
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to start recording: $e');
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    try {
+      final path = await _audioRecorder.stop();
+      if (path != null) {
+        setState(() {
+          _isRecording = false;
+          _audioPath = path;
+          _fileName = 'audio_capture_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        });
+        widget.onChanged(path);
+      }
+    } catch (e) {
+      setState(() => _isRecording = false);
+      Get.snackbar('Error', 'Failed to stop recording: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_audioPath != null) {
+      return Container(
+        decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  icon: Icon(_isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill, size: 48, color: Colors.blue),
+                  onPressed: () {
+                    if (_isPlaying) {
+                      _audioPlayer.pause();
+                    } else {
+                      _audioPlayer.play(DeviceFileSource(_audioPath!));
+                    }
+                  },
+                ),
+                const SizedBox(width: 16),
+                Expanded(child: Text(_fileName!, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  _audioPath = null;
+                  _audioPlayer.stop();
+                });
+              }, 
+              icon: const Icon(Icons.refresh), 
+              label: const Text('Retake')
+            )
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+      padding: const EdgeInsets.all(24),
+      alignment: Alignment.center,
+      child: Column(
+        children: [
+          if (_isRecording) const Icon(Icons.mic, size: 48, color: Colors.red),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _isRecording ? _stopRecording : _startRecording,
+            icon: Icon(_isRecording ? Icons.stop : Icons.mic),
+            label: Text(_isRecording ? 'Stop Recording' : 'Start Recording'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _isRecording ? Colors.red : Colors.blue,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12)
+            ),
+          )
+        ],
+      ),
+    );
   }
 }
