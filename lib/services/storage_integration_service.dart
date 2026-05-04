@@ -1,14 +1,16 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/storage_config_model.dart';
 import '../models/submission_model.dart';
+import '../models/form_models.dart';
 
 class StorageIntegrationService {
-  Future<void> submitData(FormSubmission submission, CompanyStorageConfig config) async {
+  Future<void> submitData(FormSubmission submission, CompanyStorageConfig config, {FormModel? formModel}) async {
     switch (config.storageType) {
       case StorageType.googleSheets:
-        await _submitToGoogleSheets(submission, config);
+        await _submitToGoogleSheets(submission, config, formModel);
         break;
       case StorageType.supabase:
         await _submitToSupabase(submission, config);
@@ -24,45 +26,68 @@ class StorageIntegrationService {
     }
   }
 
-  Future<void> _submitToGoogleSheets(FormSubmission submission, CompanyStorageConfig config) async {
+  Future<void> _submitToGoogleSheets(FormSubmission submission, CompanyStorageConfig config, FormModel? formModel) async {
     if (config.googleAppsScriptUrl == null || config.googleAppsScriptUrl!.isEmpty) {
       throw Exception('Missing Google Apps Script Web App URL');
     }
 
     try {
+      Map<String, String> questionTitles = {};
+      if (formModel != null) {
+        for (var section in formModel.sections) {
+          for (var question in section.questions) {
+            questionTitles[question.id] = question.title;
+          }
+        }
+      }
+
       // Base64 encode files
-      Map<String, dynamic> modifiedAnswers = Map.from(submission.answers);
-      for (var key in modifiedAnswers.keys.toList()) {
-        final val = modifiedAnswers[key].toString();
+      Map<String, dynamic> modifiedAnswers = {};
+      for (var entry in submission.answers.entries) {
+        final key = entry.key;
+        final val = entry.value.toString();
+        
+        String finalKey = questionTitles[key] ?? key;
+        dynamic finalValue = entry.value;
+
         if (val.startsWith('/') && (val.endsWith('.jpg') || val.endsWith('.png') || val.endsWith('.mp4') || val.endsWith('.m4a') || val.endsWith('.pdf'))) {
           try {
-            final file = File(val);
-            if (await file.exists()) {
-              final bytes = await file.readAsBytes();
-              final base64String = base64Encode(bytes);
-              
-              // Determine basic mime type
-              String mimeType = 'application/octet-stream';
-              if (val.endsWith('.jpg') || val.endsWith('.jpeg')) mimeType = 'image/jpeg';
-              else if (val.endsWith('.png')) mimeType = 'image/png';
-              else if (val.endsWith('.mp4')) mimeType = 'video/mp4';
-              else if (val.endsWith('.pdf')) mimeType = 'application/pdf';
-              
-              modifiedAnswers[key] = 'data:$mimeType;base64,$base64String';
+            // Determine basic mime type
+            String mimeType = 'application/octet-stream';
+            if (val.endsWith('.jpg') || val.endsWith('.jpeg')) mimeType = 'image/jpeg';
+            else if (val.endsWith('.png')) mimeType = 'image/png';
+            else if (val.endsWith('.mp4')) mimeType = 'video/mp4';
+            else if (val.endsWith('.pdf')) mimeType = 'application/pdf';
+            
+            if (!kIsWeb) {
+              final file = File(val);
+              if (await file.exists()) {
+                final bytes = await file.readAsBytes();
+                final base64String = base64Encode(bytes);
+                finalValue = 'data:$mimeType;base64,$base64String';
+              }
+            } else {
+               // On web we cannot access local file system directly this way.
+               // The file path is likely a blob URL or similar, which would need separate handling.
+               finalValue = val; 
             }
           } catch (e) {
             print('Error encoding file $val: $e');
           }
         }
+        modifiedAnswers[finalKey] = finalValue;
       }
 
       final payload = submission.toJson();
       payload['answers'] = modifiedAnswers;
+      if (formModel != null) {
+        payload['formName'] = formModel.title;
+      }
 
       final url = Uri.parse(config.googleAppsScriptUrl!);
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: {'Content-Type': kIsWeb ? 'text/plain' : 'application/json'},
         body: jsonEncode(payload),
       );
 
@@ -88,6 +113,9 @@ class StorageIntegrationService {
       }
     } catch (e) {
       print('Google Sheets Integration Error: $e');
+      if (e.toString().contains('Failed to fetch')) {
+        throw Exception('CORS Error or Invalid Webhook URL. Please ensure your Apps Script is deployed exactly with "Who has access" set to "Anyone". The URL you provided may be invalid or require login.');
+      }
       rethrow;
     }
   }

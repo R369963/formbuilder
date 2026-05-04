@@ -47,7 +47,46 @@ function doPost(e) {
       }
     }
     
-    var rowData = [data.id, data.createdAt, data.userId, JSON.stringify(processedAnswers)];
+    // Create a flat row object with only user data and form name
+    var rowObject = {};
+    if (data.formName) {
+      rowObject["Form Name"] = data.formName;
+    }
+    
+    // Add all processed answers to the row object
+    for (var key in processedAnswers) {
+       rowObject[key] = processedAnswers[key];
+    }
+    
+    // Write to columns based on headers
+    var lastCol = sheet.getLastColumn();
+    var headers = [];
+    if (lastCol > 0) {
+      headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    }
+    
+    // If sheet is empty, initialize headers
+    if (headers.length === 0 || (headers.length === 1 && headers[0] === "")) {
+       headers = Object.keys(rowObject);
+       if (headers.length > 0) {
+         sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+       }
+    }
+    
+    // Check for missing headers and add them
+    for (var key in rowObject) {
+       if (headers.indexOf(key) === -1) {
+          headers.push(key);
+          sheet.getRange(1, headers.length).setValue(key);
+       }
+    }
+    
+    // Build the row array
+    var rowData = [];
+    for (var i = 0; i < headers.length; i++) {
+       rowData.push(rowObject[headers[i]] || "");
+    }
+    
     sheet.appendRow(rowData);
     
     return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);

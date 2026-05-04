@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
  
 import '../models/submission_model.dart';
 import '../models/storage_config_model.dart';
+import '../models/form_models.dart';
 import '../services/offline_sync_service.dart';
 import '../services/storage_integration_service.dart';
 import '../controllers/auth_controller.dart';
@@ -59,6 +61,20 @@ class SubmissionController extends GetxController {
     return null;
   }
 
+  Future<FormModel?> _getFormModel(String formId) async {
+    try {
+      final doc = await _firestore.collection('forms').doc(formId).get();
+      if (doc.exists) {
+        final data = doc.data()!;
+        if (data['id'] == null) data['id'] = doc.id;
+        return FormModel.fromJson(data);
+      }
+    } catch (e) {
+      print('Error fetching form: $e');
+    }
+    return null;
+  }
+
   Future<void> submitForm(FormSubmission submission) async {
     if (isOnline.value) {
       try {
@@ -71,7 +87,8 @@ class SubmissionController extends GetxController {
         }
 
         if (config != null && config.storageType != StorageType.defaultFirebase) {
-          await _integrationService.submitData(submission, config);
+          final formModel = await _getFormModel(submission.formId);
+          await _integrationService.submitData(submission, config, formModel: formModel);
         } else {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
@@ -103,22 +120,35 @@ class SubmissionController extends GetxController {
       config = await _fetchStorageConfig(companyId);
     }
 
+    int successCount = 0;
+    int failCount = 0;
+    String lastError = "";
+
     for (var submission in pendingSubmissions.toList()) {
       try {
         if (config != null && config.storageType != StorageType.defaultFirebase) {
-          await _integrationService.submitData(submission, config);
+          final formModel = await _getFormModel(submission.formId);
+          await _integrationService.submitData(submission, config, formModel: formModel);
         } else {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
         await _syncService.markSubmissionAsSynced(submission.id);
+        successCount++;
       } catch (e) {
         print("Failed to sync submission ${submission.id}: $e");
+        failCount++;
+        lastError = e.toString();
       }
     }
     
     _loadPendingSubmissions();
-    if (pendingSubmissions.isEmpty && isOnline.value) {
-       // Optional: Get.snackbar('Synced', 'All offline data has been synced.');
+    if (successCount > 0) {
+       Get.snackbar('Synced', '$successCount submission(s) synced successfully.', snackPosition: SnackPosition.BOTTOM);
+    }
+    if (failCount > 0) {
+       Get.snackbar('Sync Failed', '$failCount failed. Error: $lastError', snackPosition: SnackPosition.BOTTOM, backgroundColor: const Color(0xFFF44336), colorText: const Color(0xFFFFFFFF));
+    } else if (pendingSubmissions.isEmpty && isOnline.value) {
+       // Optional fallback if needed
     }
   }
 
