@@ -33,10 +33,12 @@ class StorageIntegrationService {
 
     try {
       Map<String, String> questionTitles = {};
+      Map<String, QuestionType> questionTypes = {};
       if (formModel != null) {
         for (var section in formModel.sections) {
           for (var question in section.questions) {
             questionTitles[question.id] = question.title;
+            questionTypes[question.id] = question.type;
           }
         }
       }
@@ -55,25 +57,40 @@ class StorageIntegrationService {
         }
 
         final valLower = val.toLowerCase();
-        if (val.startsWith('/') && (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg') || valLower.endsWith('.png') || valLower.endsWith('.mp4') || valLower.endsWith('.m4a') || valLower.endsWith('.pdf'))) {
+        final qType = questionTypes[key];
+        final isFileQuestion = qType == QuestionType.photo || qType == QuestionType.video || qType == QuestionType.audio || qType == QuestionType.fileUpload;
+        
+        bool seemsLikeFile = isFileQuestion || (val.startsWith('/') || val.startsWith('file://') || val.startsWith('blob:')) && 
+          (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg') || valLower.endsWith('.png') || valLower.endsWith('.mp4') || valLower.endsWith('.m4a') || valLower.endsWith('.pdf'));
+
+        if (seemsLikeFile && val.isNotEmpty) {
           try {
             // Determine basic mime type
             String mimeType = 'application/octet-stream';
-            if (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg')) mimeType = 'image/jpeg';
+            if (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg') || qType == QuestionType.photo) mimeType = 'image/jpeg';
             else if (valLower.endsWith('.png')) mimeType = 'image/png';
-            else if (valLower.endsWith('.mp4')) mimeType = 'video/mp4';
+            else if (valLower.endsWith('.mp4') || qType == QuestionType.video) mimeType = 'video/mp4';
+            else if (valLower.endsWith('.m4a') || qType == QuestionType.audio) mimeType = 'audio/m4a';
             else if (valLower.endsWith('.pdf')) mimeType = 'application/pdf';
             
-            if (!kIsWeb) {
-              final file = File(val);
+            if (kIsWeb && val.startsWith('blob:')) {
+               final response = await http.get(Uri.parse(val));
+               if (response.statusCode == 200) {
+                 final bytes = response.bodyBytes;
+                 final base64String = base64Encode(bytes);
+                 finalValue = 'data:$mimeType;base64,$base64String';
+               }
+            } else if (!kIsWeb) {
+              String filePath = val;
+              if (filePath.startsWith('file://')) filePath = filePath.replaceFirst('file://', '');
+              
+              final file = File(filePath);
               if (await file.exists()) {
                 final bytes = await file.readAsBytes();
                 final base64String = base64Encode(bytes);
                 finalValue = 'data:$mimeType;base64,$base64String';
               }
             } else {
-               // On web we cannot access local file system directly this way.
-               // The file path is likely a blob URL or similar, which would need separate handling.
                finalValue = val; 
             }
           } catch (e) {

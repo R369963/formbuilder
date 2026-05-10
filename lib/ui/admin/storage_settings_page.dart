@@ -34,9 +34,18 @@ function doPost(e) {
       sheet = ss.insertSheet(sheetName);
     }
     
-    // Replace with your Google Drive Folder ID for file uploads
+    // Replace with your Google Drive Folder ID for file uploads. If left as is, files will go to the root folder.
     var driveFolderId = "YOUR_DRIVE_FOLDER_ID_HERE"; 
-    var folder = DriveApp.getFolderById(driveFolderId);
+    var folder;
+    try {
+      if (driveFolderId && driveFolderId !== "YOUR_DRIVE_FOLDER_ID_HERE") {
+        folder = DriveApp.getFolderById(driveFolderId);
+      } else {
+        folder = DriveApp.getRootFolder();
+      }
+    } catch(e) {
+      folder = DriveApp.getRootFolder();
+    }
     
     var processedAnswers = {};
     for (var key in data.answers) {
@@ -45,7 +54,15 @@ function doPost(e) {
       if (answerValue.startsWith("data:") && answerValue.indexOf(";base64,") !== -1) {
         var mimeType = answerValue.split(";")[0].split(":")[1];
         var base64Data = answerValue.split(",")[1];
-        var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, "UploadedFile_" + key);
+        
+        var extension = "";
+        if (mimeType === "image/jpeg") extension = ".jpg";
+        else if (mimeType === "image/png") extension = ".png";
+        else if (mimeType === "video/mp4") extension = ".mp4";
+        else if (mimeType === "application/pdf") extension = ".pdf";
+        else if (mimeType === "audio/m4a" || mimeType === "audio/mp4") extension = ".m4a";
+        
+        var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, "UploadedFile_" + key + extension);
         var driveFile = folder.createFile(blob);
         processedAnswers[key] = driveFile.getUrl(); 
       } else {
