@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import '../../models/submission_model.dart';
+import '../../services/offline_sync_service.dart';
+import '../../models/form_models.dart';
+import '../../controllers/dashboard_controller.dart';
+
+class MobileHistoryPage extends StatefulWidget {
+  const MobileHistoryPage({Key? key}) : super(key: key);
+
+  @override
+  State<MobileHistoryPage> createState() => _MobileHistoryPageState();
+}
+
+class _MobileHistoryPageState extends State<MobileHistoryPage> {
+  final OfflineSyncService _syncService = Get.find<OfflineSyncService>();
+  final DashboardController _dashboardController = Get.find<DashboardController>();
+  
+  List<FormSubmission> _history = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  void _loadHistory() {
+    setState(() {
+      _history = _syncService.getSubmissionHistory();
+    });
+  }
+
+  String _getFormTitle(String formId) {
+    try {
+      final FormModel form = _dashboardController.forms.firstWhere((f) => f.id == formId);
+      return form.title;
+    } catch (_) {
+      return 'Unknown Form';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () async {
+        _loadHistory();
+      },
+      child: _history.isEmpty
+          ? SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Container(
+                height: MediaQuery.of(context).size.height * 0.7,
+                alignment: Alignment.center,
+                child: const Text('No submission history found.', style: TextStyle(color: Colors.grey, fontSize: 16)),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _history.length,
+              itemBuilder: (context, index) {
+                final submission = _history[index];
+                final formTitle = _getFormTitle(submission.formId);
+                final dateStr = DateFormat('MMM dd, yyyy - hh:mm a').format(submission.createdAt);
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4)),
+                    ],
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    leading: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: submission.synced ? Colors.green.shade50 : Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        submission.synced ? Icons.cloud_done : Icons.cloud_upload,
+                        color: submission.synced ? Colors.green.shade600 : Colors.orange.shade600,
+                      ),
+                    ),
+                    title: Text(formTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(dateStr, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: submission.synced ? Colors.green.shade50 : Colors.orange.shade50,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              submission.synced ? 'Synced' : 'Pending Sync',
+                              style: TextStyle(
+                                color: submission.synced ? Colors.green.shade700 : Colors.orange.shade700,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    isThreeLine: true,
+                    trailing: Icon(Icons.chevron_right, color: Colors.grey.shade400),
+                    onTap: () {
+                      _showSubmissionDetails(context, submission, formTitle, dateStr);
+                    },
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  void _showSubmissionDetails(BuildContext context, FormSubmission submission, String title, String dateStr) {
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold))),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: submission.synced ? Colors.green.shade50 : Colors.orange.shade50,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    submission.synced ? Icons.cloud_done : Icons.cloud_upload,
+                    color: submission.synced ? Colors.green.shade600 : Colors.orange.shade600,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(dateStr, style: TextStyle(color: Colors.grey.shade600, fontSize: 14)),
+            const Divider(height: 32),
+            const Text('Answers', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView(
+                shrinkWrap: true,
+                children: submission.answers.entries.map((e) => Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Question ID: ${e.key}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                      const SizedBox(height: 4),
+                      Text('${e.value}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                )).toList(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: ElevatedButton(
+                onPressed: () => Get.back(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue.shade600,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                child: const Text('Close', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+            )
+          ],
+        ),
+      ),
+      isScrollControlled: true,
+      ignoreSafeArea: false,
+    );
+  }
+}
