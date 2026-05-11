@@ -94,16 +94,19 @@ class SubmissionController extends GetxController {
         }
 
         submission.synced = true;
+        await _syncService.addToHistory(submission);
         Get.snackbar('Success', 'Form submitted successfully!', snackPosition: SnackPosition.BOTTOM);
       } catch (e) {
         submission.synced = false;
         await _syncService.saveSubmission(submission);
+        await _syncService.addToHistory(submission);
         _loadPendingSubmissions();
         Get.snackbar('Saved Offline', 'Failed to submit, saved locally.', snackPosition: SnackPosition.BOTTOM);
       }
     } else {
       submission.synced = false;
       await _syncService.saveSubmission(submission);
+      await _syncService.addToHistory(submission);
       _loadPendingSubmissions();
       Get.snackbar('Offline', 'Saved locally. Will sync when online.', snackPosition: SnackPosition.BOTTOM);
     }
@@ -133,6 +136,7 @@ class SubmissionController extends GetxController {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
         await _syncService.markSubmissionAsSynced(submission.id);
+        await _syncService.updateHistorySyncStatus(submission.id, true);
         successCount++;
       } catch (e) {
         print("Failed to sync submission ${submission.id}: $e");

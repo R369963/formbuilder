@@ -3,6 +3,10 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'controllers/dashboard_controller.dart';
 import 'controllers/auth_controller.dart';
+import 'controllers/branding_controller.dart';
+import 'controllers/language_controller.dart';
+import 'services/dynamic_translation_service.dart';
+import 'translations/app_translations.dart';
 import 'ui/auth/login_page.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -31,13 +35,22 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Services
+    Get.put(OfflineSyncService());
+    Get.put(DynamicTranslationService(), permanent: true);
+
     // Inject the root Controllers
     Get.put(AuthController(), permanent: true);
     Get.put(DashboardController(), permanent: true);
+    Get.put(BrandingController(), permanent: true);
+    Get.put(LanguageController(), permanent: true);
 
     return GetMaterialApp(
       title: 'Advanced Form Builder',
       debugShowCheckedModeBanner: false,
+      translations: AppTranslations(),
+      locale: const Locale('en', 'US'), // Fallback until LanguageController loads
+      fallbackLocale: const Locale('en', 'US'),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,

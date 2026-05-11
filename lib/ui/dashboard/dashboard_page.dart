@@ -8,6 +8,8 @@ import '../auth/login_page.dart';
 import '../../services/admin_service.dart';
 import '../admin/submissions_viewer.dart';
 import '../admin/storage_settings_page.dart';
+import '../admin/branding_settings_page.dart';
+import '../widgets/language_selector.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({Key? key}) : super(key: key);
@@ -19,7 +21,7 @@ class DashboardPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('My Forms', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text('my_forms'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,
         centerTitle: false,
         elevation: 1,
@@ -29,22 +31,30 @@ class DashboardPage extends StatelessWidget {
                Get.to(() => const SubmissionsViewerPage());
             },
             icon: const Icon(Icons.table_chart),
-            label: const Text('Submissions'),
+            label: Text('submissions'.tr),
           ),
           TextButton.icon(
             onPressed: () {
                _showInviteDialog();
             },
             icon: const Icon(Icons.person_add),
-            label: const Text('Invite Users'),
+            label: Text('invite_users'.tr),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: 'Storage Settings',
+            tooltip: 'storage_settings'.tr,
             onPressed: () {
               Get.to(() => const StorageSettingsPage());
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.palette),
+            tooltip: 'company_branding'.tr,
+            onPressed: () {
+              Get.to(() => const BrandingSettingsPage());
+            },
+          ),
+          const LanguageSelector(),
           const SizedBox(width: 8),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -67,9 +77,11 @@ class DashboardPage extends StatelessWidget {
           Get.to(() => const FormBuilderPage());
         },
         icon: const Icon(Icons.add),
-        label: const Text('Create Form'),
-        backgroundColor: Colors.blue,
+        label: Text('create_form'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.blue.shade600,
         foregroundColor: Colors.white,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       body: Obx(() {
         if (controller.forms.isEmpty) {
@@ -79,7 +91,7 @@ class DashboardPage extends StatelessWidget {
               children: [
                 Icon(Icons.assignment, size: 80, color: Colors.grey.shade300),
                 const SizedBox(height: 16),
-                Text('No forms configured yet', style: TextStyle(color: Colors.grey.shade500, fontSize: 18)),
+                Text('no_forms'.tr, style: TextStyle(color: Colors.grey.shade500, fontSize: 18)),
               ],
             ),
           );
@@ -98,9 +110,14 @@ class DashboardPage extends StatelessWidget {
             final form = controller.forms[index];
             final int questionCount = form.sections.fold(0, (sum, sec) => sum + sec.questions.length);
 
-            return Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            return Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+                ],
+              ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
                 children: [
@@ -113,46 +130,50 @@ class DashboardPage extends StatelessWidget {
                       Get.to(() => const FormBuilderPage());
                     },
                     child: Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.description, color: Colors.blue.shade700, size: 28),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
+                                child: Icon(Icons.description, color: Colors.blue.shade700, size: 28),
+                              ),
                               const Spacer(),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
                                   color: form.isTypeformMode ? Colors.purple.shade50 : Colors.blue.shade50,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Text(
                                   form.isTypeformMode ? 'Typeform' : 'Standard',
                                   style: TextStyle(
-                                    fontSize: 10, 
-                                    fontWeight: FontWeight.bold, 
+                                    fontSize: 11, 
+                                    fontWeight: FontWeight.w700, 
                                     color: form.isTypeformMode ? Colors.purple.shade700 : Colors.blue.shade700
                                   )
                                 ),
                               )
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
                           Text(form.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
                           const SizedBox(height: 8),
-                          Text(form.description.isEmpty ? 'No description provided.' : form.description, style: TextStyle(color: Colors.grey.shade600, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+                          Text(form.description.isEmpty ? 'No description provided.' : form.description, style: TextStyle(color: Colors.grey.shade600, fontSize: 13, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
                           const Spacer(),
-                          const Divider(),
+                          Divider(color: Colors.grey.shade200, height: 24),
                           Row(
                             children: [
-                              Icon(Icons.format_list_bulleted, size: 14, color: Colors.grey.shade500),
-                              const SizedBox(width: 4),
-                              Text('$questionCount Questions', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                              Icon(Icons.format_list_bulleted, size: 16, color: Colors.grey.shade400),
+                              const SizedBox(width: 6),
+                              Text('$questionCount Questions', style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w500)),
                               const Spacer(),
-                              Icon(Icons.language, size: 14, color: Colors.grey.shade500),
-                              const SizedBox(width: 4),
-                              Text('${form.supportedLanguages.length} Langs', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                              Icon(Icons.language, size: 16, color: Colors.grey.shade400),
+                              const SizedBox(width: 6),
+                              Text('${form.supportedLanguages.length} Langs', style: TextStyle(color: Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w500)),
                             ],
                           )
                         ],

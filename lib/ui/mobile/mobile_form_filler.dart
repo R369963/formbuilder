@@ -13,6 +13,8 @@ import '../../models/form_models.dart';
 import '../../models/submission_model.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/submission_controller.dart';
+import '../../controllers/branding_controller.dart';
+import '../widgets/dynamic_translatable_text.dart';
 
 class MobileFormFiller extends StatefulWidget {
   final FormModel form;
@@ -26,8 +28,9 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
   final Map<String, dynamic> _answers = {};
   final AuthController _auth = Get.find<AuthController>();
   final SubmissionController _subController = Get.find<SubmissionController>();
+  final BrandingController _brandingController = Get.find<BrandingController>();
 
-  void _submit() {
+  Future<void> _submit() async {
     final user = _auth.currentUser.value;
     if (user == null) {
       Get.snackbar('Error', 'Not logged in');
@@ -43,35 +46,73 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       createdAt: DateTime.now(),
     );
 
-    _subController.submitForm(submission);
+    Get.dialog(
+      Center(
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: EdgeInsets.all(24),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(8))),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 16),
+                Text('Saving...', style: TextStyle(fontSize: 16)),
+              ],
+            ),
+          ),
+        ),
+      ),
+      barrierDismissible: false,
+    );
+
+    await _subController.submitForm(submission);
+    
+    Get.back(); // close dialog
     Get.back(); // close form filler
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.form.title),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.form.description, style: const TextStyle(fontSize: 16, color: Colors.grey)),
-            const SizedBox(height: 24),
-            ..._buildQuestions(),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: _submit,
-              style: ElevatedButton.styleFrom(padding: const EdgeInsets.all(16), backgroundColor: Colors.blue, foregroundColor: Colors.white),
-              child: const Text('Submit Form', style: TextStyle(fontSize: 18)),
-            ),
-            const SizedBox(height: 32),
-          ],
+    return Obx(() {
+      final themeColor = _brandingController.themeColor;
+      return Scaffold(
+        backgroundColor: Colors.grey.shade50,
+        appBar: AppBar(
+          title: DynamicTranslatableText(widget.form.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: Colors.white,
+          foregroundColor: themeColor,
+          elevation: 1,
         ),
-      ),
-    );
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DynamicTranslatableText(widget.form.description, style: TextStyle(fontSize: 16, color: Colors.grey.shade600, height: 1.4)),
+              const SizedBox(height: 32),
+              ..._buildQuestions(),
+              const SizedBox(height: 32),
+              SizedBox(
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: themeColor, 
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text('submit_form'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                ),
+              ),
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   List<Widget> _buildQuestions() {
@@ -86,29 +127,36 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
   }
 
   Widget _buildQuestionWidget(QuestionModel question) {
-    return Card(
-      elevation: 0,
-       shape: RoundedRectangleBorder(side: BorderSide(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(8)),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            RichText(
-              text: TextSpan(
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87),
-                children: [
-                  TextSpan(text: question.title),
-                  if (question.isRequired)
-                    const TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
-                ],
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: DynamicTranslatableText(
+                    question.title,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                  ),
+                ),
+                if (question.isRequired)
+                  Text(' *', style: TextStyle(color: Colors.red.shade400, fontSize: 16, fontWeight: FontWeight.bold)),
+              ],
             ),
             if (question.description.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(question.description, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+              DynamicTranslatableText(question.description, style: TextStyle(color: Colors.grey.shade500, fontSize: 13, height: 1.4)),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             _buildInputForType(question),
           ],
         ),
@@ -123,7 +171,15 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.number:
       case QuestionType.phone:
         return TextField(
-          decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
           keyboardType: question.type == QuestionType.number ? TextInputType.number : (question.type == QuestionType.phone ? TextInputType.phone : TextInputType.text),
           onChanged: (val) => _answers[question.id] = val,
         );
@@ -131,7 +187,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.address:
         return TextField(
           maxLines: 4,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
           onChanged: (val) => _answers[question.id] = val,
         );
 
@@ -140,7 +203,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
           children: question.options.map((opt) => RadioListTile(
             value: opt.value,
             groupValue: _answers[question.id],
-            title: Text(opt.label),
+            title: DynamicTranslatableText(opt.label),
             onChanged: (val) {
               setState(() => _answers[question.id] = val);
             },
@@ -150,8 +213,15 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       case QuestionType.dropdown:
         return DropdownButtonFormField<String>(
-          decoration: const InputDecoration(border: OutlineInputBorder()),
-          items: question.options.map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label))).toList(),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+          items: question.options.map((opt) => DropdownMenuItem(value: opt.value, child: DynamicTranslatableText(opt.label))).toList(),
           onChanged: (val) {
              if (val != null) setState(() => _answers[question.id] = val);
           },
@@ -166,6 +236,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.opinionScale:
         return _MobileInteractiveOpinionScale(
           maxScale: question.ratingScale ?? 10,
+          themeColor: _brandingController.themeColor,
           onChanged: (val) => setState(() => _answers[question.id] = val),
         );
 
@@ -345,7 +416,8 @@ class __MobileInteractiveRatingState extends State<_MobileInteractiveRating> {
 class _MobileInteractiveOpinionScale extends StatefulWidget {
   final int maxScale;
   final Function(int) onChanged;
-  const _MobileInteractiveOpinionScale({Key? key, required this.maxScale, required this.onChanged}) : super(key: key);
+  final Color themeColor;
+  const _MobileInteractiveOpinionScale({Key? key, required this.maxScale, required this.onChanged, required this.themeColor}) : super(key: key);
   @override
   __MobileInteractiveOpinionScaleState createState() => __MobileInteractiveOpinionScaleState();
 }
@@ -355,6 +427,7 @@ class __MobileInteractiveOpinionScaleState extends State<_MobileInteractiveOpini
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
+      runSpacing: 8,
       children: List.generate(widget.maxScale, (index) => GestureDetector(
         onTap: () {
           setState(() => _selected = index);
@@ -364,11 +437,11 @@ class __MobileInteractiveOpinionScaleState extends State<_MobileInteractiveOpini
           width: 44, height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _selected == index ? Colors.blue : Colors.transparent,
-            border: Border.all(color: Colors.blue), 
+            color: _selected == index ? widget.themeColor : Colors.transparent,
+            border: Border.all(color: widget.themeColor), 
             borderRadius: BorderRadius.circular(4)
           ),
-          child: Text('${index + 1}', style: TextStyle(color: _selected == index ? Colors.white : Colors.blue, fontWeight: FontWeight.bold, fontSize: 16)),
+          child: Text('${index + 1}', style: TextStyle(color: _selected == index ? Colors.white : widget.themeColor, fontWeight: FontWeight.bold, fontSize: 16)),
         ),
       )),
     );

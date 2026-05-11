@@ -194,8 +194,12 @@ function doPost(e) {
     }
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Storage Settings'),
+        title: const Text('Storage Settings', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.blue.shade900,
+        elevation: 1,
         actions: [
           IconButton(
             icon: const Icon(Icons.save),
@@ -208,47 +212,98 @@ function doPost(e) {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Data Storage Backend', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            const Text('Choose where submitted forms and files should be stored.'),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<StorageType>(
-              value: _selectedType,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                labelText: 'Storage Type',
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+                ],
               ),
-              items: StorageType.values.map((type) {
-                return DropdownMenuItem(
-                  value: type,
-                  child: Text(type.name.toUpperCase()),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _selectedType = val);
-              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
+                        child: Icon(Icons.storage, color: Colors.blue.shade700, size: 28),
+                      ),
+                      const SizedBox(width: 16),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Data Storage Backend', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                            SizedBox(height: 4),
+                            Text('Choose where submitted forms and files should be stored.', style: TextStyle(color: Colors.grey)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  DropdownButtonFormField<StorageType>(
+                    value: _selectedType,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
+                      labelText: 'Storage Type',
+                      filled: true,
+                      fillColor: Colors.grey.shade50,
+                    ),
+                    items: StorageType.values.map((type) {
+                      return DropdownMenuItem(
+                        value: type,
+                        child: Text(type.name.toUpperCase()),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _selectedType = val);
+                    },
+                  ),
+                  const SizedBox(height: 32),
+                  if (_selectedType == StorageType.googleSheets) _buildGoogleFields(),
+                  if (_selectedType == StorageType.supabase) _buildSupabaseFields(),
+                  if (_selectedType == StorageType.customFirebase) _buildCustomFirebaseFields(),
+                  if (_selectedType == StorageType.defaultFirebase) 
+                    Container(
+                      padding: const EdgeInsets.all(16.0),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.green.shade200)
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.green.shade700),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text('Data will be stored securely in the default platform database.', style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w500))),
+                        ],
+                      ),
+                    ),
+                  
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _saveConfig,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue.shade600,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Save Configuration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  )
+                ],
+              ),
             ),
-            const SizedBox(height: 32),
-            if (_selectedType == StorageType.googleSheets) _buildGoogleFields(),
-            if (_selectedType == StorageType.supabase) _buildSupabaseFields(),
-            if (_selectedType == StorageType.customFirebase) _buildCustomFirebaseFields(),
-            if (_selectedType == StorageType.defaultFirebase) 
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text('Data will be stored securely in the default platform database.'),
-                ),
-              ),
-            
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _saveConfig,
-                child: const Text('Save Configuration'),
-              ),
-            )
           ],
         ),
       ),
@@ -259,53 +314,86 @@ function doPost(e) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Google Sheets Integration (No Auth)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text('Google Sheets Integration (No Auth)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('How to set this up:', style: TextStyle(fontWeight: FontWeight.bold)),
-              SizedBox(height: 4),
-              Text('1. Open your Google Sheet, click Extensions > Apps Script.'),
-              Text('2. Paste the provided script code.'),
-              Text('3. Click Deploy > New Deployment. Select "Web App".'),
-              Text('4. Set "Who has access" to "Anyone" and deploy.'),
-              Text('5. Copy the resulting Web App URL and paste it below.'),
-            ]
-          )
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.shade100)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Apps Script Code:', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              SelectableText(_appsScriptCode, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-              const SizedBox(height: 8),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.copy, size: 16),
-                label: const Text('Copy Code'),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: _appsScriptCode));
-                  Get.snackbar('Copied', 'Apps Script code copied to clipboard');
-                },
-              )
+              Row(
+                children: [
+                  Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                  const SizedBox(width: 8),
+                  Text('How to set this up:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue.shade900)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('1. Open your Google Sheet, click Extensions > Apps Script.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
+              Text('2. Paste the provided script code.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
+              Text('3. Click Deploy > New Deployment. Select "Web App".', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
+              Text('4. Set "Who has access" to "Anyone" and deploy.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
+              Text('5. Copy the resulting Web App URL and paste it below.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
             ]
           )
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.grey.shade900, borderRadius: BorderRadius.circular(12)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Apps Script Code', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.copy, size: 16),
+                    label: const Text('Copy'),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: _appsScriptCode));
+                      Get.snackbar('Copied', 'Apps Script code copied to clipboard');
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white24,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size(80, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  )
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                height: 200,
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(8)
+                ),
+                child: SingleChildScrollView(
+                  child: SelectableText(_appsScriptCode, style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: Colors.green.shade400)),
+                ),
+              ),
+            ]
+          )
+        ),
+        const SizedBox(height: 24),
         TextField(
           controller: _appsScriptUrlController,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Google Apps Script Web App URL', 
-            border: OutlineInputBorder(),
-            hintText: 'https://script.google.com/macros/s/.../exec'
+            hintText: 'https://script.google.com/macros/s/.../exec',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
           ),
         ),
       ],
@@ -316,16 +404,30 @@ function doPost(e) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Supabase Integration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text('Supabase Integration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         TextField(
           controller: _supabaseUrlController,
-          decoration: const InputDecoration(labelText: 'Project URL', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            labelText: 'Project URL', 
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+          ),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _supabaseKeyController,
-          decoration: const InputDecoration(labelText: 'Anon / Service Role Key', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            labelText: 'Anon / Service Role Key', 
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+          ),
         ),
       ],
     );
@@ -335,16 +437,30 @@ function doPost(e) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Custom Firebase Integration', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text('Custom Firebase Integration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         TextField(
           controller: _firebaseProjectIdController,
-          decoration: const InputDecoration(labelText: 'Project ID', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            labelText: 'Project ID', 
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+          ),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _firebaseApiKeyController,
-          decoration: const InputDecoration(labelText: 'API Key', border: OutlineInputBorder()),
+          decoration: InputDecoration(
+            labelText: 'API Key', 
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+          ),
         ),
       ],
     );

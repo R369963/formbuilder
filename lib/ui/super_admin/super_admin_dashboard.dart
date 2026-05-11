@@ -5,6 +5,7 @@ import '../../models/form_models.dart';
 import '../../models/user_models.dart';
 import '../../services/super_admin_service.dart';
 import '../auth/login_page.dart';
+import '../widgets/language_selector.dart';
 
 class SuperAdminDashboard extends StatefulWidget {
   const SuperAdminDashboard({Key? key}) : super(key: key);
@@ -85,10 +86,12 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Super Admin Portal', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.purple.shade900,
-        foregroundColor: Colors.white,
+        title: Text('super_admin_portal'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.purple.shade900,
+        elevation: 1,
         actions: [
+          const LanguageSelector(),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () {
@@ -120,7 +123,7 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.star),
-                  title: const Text('Premium Gating'),
+                  title: Text('premium_features'.tr),
                   selected: _selectedIndex == 0,
                   selectedColor: Colors.purple,
                   onTap: () {
@@ -129,7 +132,7 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.domain),
-                  title: const Text('Company Tenants'),
+                  title: Text('tenants'.tr),
                   selected: _selectedIndex == 1,
                   selectedColor: Colors.purple,
                   onTap: () {
@@ -171,19 +174,36 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                 final type = advancedFeatures[index];
                 final isPremium = authController.premiumComponents.contains(type);
 
-                return Card(
-                  elevation: 1,
+                return Container(
                   margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+                    ],
+                  ),
                   child: ListTile(
-                    leading: Icon(
-                      isPremium ? Icons.monetization_on : Icons.check_circle,
-                      color: isPremium ? Colors.amber.shade700 : Colors.green,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    leading: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: isPremium ? Colors.amber.shade50 : Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        isPremium ? Icons.monetization_on : Icons.check_circle,
+                        color: isPremium ? Colors.amber.shade700 : Colors.green.shade600,
+                      ),
                     ),
-                    title: Text(type.toString().split('.').last.capitalizeFirst!),
-                    subtitle: Text(isPremium ? 'This component is gated.' : 'Available to free admins.'),
+                    title: Text(type.toString().split('.').last.capitalizeFirst!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: Text(isPremium ? 'This component is gated.' : 'Available to free admins.', style: TextStyle(color: Colors.grey.shade600)),
+                    ),
                     trailing: Switch(
                       value: isPremium,
-                      activeColor: Colors.amber,
+                      activeColor: Colors.amber.shade600,
                       onChanged: (val) {
                         authController.togglePremiumStatus(type);
                       },
@@ -258,33 +278,42 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
   }
 
   Widget _buildCompanyCard(String name, String adminEmail, String tenantId, int activeForms) {
-     return Card(
+     return Container(
        margin: const EdgeInsets.only(bottom: 16),
+       decoration: BoxDecoration(
+         color: Colors.white,
+         borderRadius: BorderRadius.circular(16),
+         boxShadow: [
+           BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+         ],
+       ),
        child: Padding(
-         padding: const EdgeInsets.all(16),
+         padding: const EdgeInsets.all(20),
          child: Row(
            children: [
-             CircleAvatar(
-               backgroundColor: Colors.purple.shade100,
-               child: const Icon(Icons.domain, color: Colors.purple),
+             Container(
+               padding: const EdgeInsets.all(12),
+               decoration: BoxDecoration(color: Colors.purple.shade50, borderRadius: BorderRadius.circular(14)),
+               child: Icon(Icons.domain, color: Colors.purple.shade700, size: 28),
              ),
-             const SizedBox(width: 16),
+             const SizedBox(width: 20),
              Expanded(
                child: Column(
                  crossAxisAlignment: CrossAxisAlignment.start,
                  children: [
-                   Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                   Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                   const SizedBox(height: 4),
                    Text('Admin: $adminEmail | ID: $tenantId', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
                  ],
                ),
              ),
              Container(
-               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-               decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(16)),
-               child: Text('$activeForms Active Forms', style: const TextStyle(fontWeight: FontWeight.bold)),
+               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+               decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.grey.shade200)),
+               child: Text('$activeForms Active Forms', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey.shade700)),
              ),
              const SizedBox(width: 16),
-             IconButton(icon: const Icon(Icons.more_vert), onPressed: () {})
+             IconButton(icon: Icon(Icons.more_vert, color: Colors.grey.shade500), onPressed: () {})
            ],
          ),
        )

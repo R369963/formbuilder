@@ -9,6 +9,7 @@ class OfflineSyncService extends GetxService {
   
   static const String keyCachedForms = 'cached_forms';
   static const String keySubmissions = 'offline_submissions';
+  static const String keySubmissionHistory = 'submission_history';
 
   Future<OfflineSyncService> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -35,7 +36,46 @@ class OfflineSyncService extends GetxService {
     }
   }
 
-  // --- SUBMISSIONS ---
+  // --- SUBMISSION HISTORY ---
+
+  Future<void> addToHistory(FormSubmission submission) async {
+    final List<FormSubmission> history = getSubmissionHistory();
+    
+    final index = history.indexWhere((s) => s.id == submission.id);
+    if (index >= 0) {
+      history[index] = submission;
+    } else {
+      history.insert(0, submission); // Add to top
+    }
+    
+    final List<Map<String, dynamic>> jsonList = history.map((s) => s.toJson()).toList();
+    await _prefs.setString(keySubmissionHistory, jsonEncode(jsonList));
+  }
+
+  Future<void> updateHistorySyncStatus(String submissionId, bool synced) async {
+    final List<FormSubmission> history = getSubmissionHistory();
+    final index = history.indexWhere((s) => s.id == submissionId);
+    if (index >= 0) {
+      history[index].synced = synced;
+      final List<Map<String, dynamic>> jsonList = history.map((s) => s.toJson()).toList();
+      await _prefs.setString(keySubmissionHistory, jsonEncode(jsonList));
+    }
+  }
+
+  List<FormSubmission> getSubmissionHistory() {
+    final String? cachedStr = _prefs.getString(keySubmissionHistory);
+    if (cachedStr == null) return [];
+    
+    try {
+      final List<dynamic> decodedList = jsonDecode(cachedStr);
+      return decodedList.map((item) => FormSubmission.fromJson(item)).toList();
+    } catch (e) {
+      print("Error decoding submission history: $e");
+      return [];
+    }
+  }
+
+  // --- SUBMISSIONS (PENDING) ---
 
   Future<void> saveSubmission(FormSubmission submission) async {
     final List<FormSubmission> existing = getUnsyncedSubmissions();
