@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/form_models.dart';
 import 'auth_controller.dart';
+import 'package:uuid/uuid.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class DashboardController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -45,7 +47,7 @@ class DashboardController extends GetxController {
         
         _masterForms.value = loadedForms;
       }, onError: (e) {
-        Get.snackbar('Error Loading Forms', e.toString());
+        AppSnackbar.show('Error Loading Forms', e.toString());
       });
   }
 
@@ -71,12 +73,24 @@ class DashboardController extends GetxController {
     return newForm;
   }
 
+  FormModel createFormFromTemplate(FormModel template) {
+    final AuthController auth = Get.find<AuthController>();
+    final newForm = template.copyWith(
+      id: const Uuid().v4(), // Assign a fresh ID
+      companyId: auth.currentUser.value?.companyId,
+    );
+    
+    _firestore.collection('forms').doc(newForm.id).set(newForm.toJson());
+    
+    return newForm;
+  }
+
   Future<void> saveForm(FormModel updatedForm) async {
     try {
       await _firestore.collection('forms').doc(updatedForm.id).set(updatedForm.toJson());
       // The Firestore snapshot stream will automatically update _masterForms and the UI
     } catch(e) {
-      Get.snackbar('Error Saving Form', e.toString());
+      AppSnackbar.show('Error Saving Form', e.toString());
     }
   }
 
@@ -84,7 +98,7 @@ class DashboardController extends GetxController {
     try {
       await _firestore.collection('forms').doc(id).delete();
     } catch(e) {
-      Get.snackbar('Error Deleting Form', e.toString());
+      AppSnackbar.show('Error Deleting Form', e.toString());
     }
   }
 }

@@ -58,6 +58,7 @@ class DataStoreConfig {
 enum QuestionType {
   text, email, number, multipleChoice, dropdown, rating, opinionScale, fileUpload,
   photo, video, audio, location, dateTime, signature, phone, address, matrix, barcode,
+  decimal, price, percent, longText, yesNo, color, date, time, url, show,
 }
 
 enum LogicCondition {
@@ -314,26 +315,26 @@ class FormModel {
   final String title;
   final String description;
   final List<FormSectionModel> sections;
-  final bool isTypeformMode;
   final String defaultLanguage;
   final List<String> supportedLanguages;
   final Map<String, String> titleTranslations;
   final Map<String, String> descriptionTranslations;
   final String? companyId;
   final DataStoreConfig dataStoreConfig;
+  final bool isAppSheetMode;
 
   FormModel({
     String? id,
     this.title = 'Untitled Form',
     this.description = 'Form description goes here',
     List<FormSectionModel>? sections,
-    this.isTypeformMode = false,
     this.defaultLanguage = 'en',
     List<String>? supportedLanguages,
     Map<String, String>? titleTranslations,
     Map<String, String>? descriptionTranslations,
     this.companyId,
     this.dataStoreConfig = const DataStoreConfig(),
+    this.isAppSheetMode = true,
   })  : id = id ?? const Uuid().v4(),
         sections = sections ?? [FormSectionModel(title: 'Section 1')],
         supportedLanguages = supportedLanguages ?? ['en'],
@@ -342,22 +343,22 @@ class FormModel {
 
   FormModel copyWith({
     String? id, String? title, String? description, List<FormSectionModel>? sections,
-    bool? isTypeformMode, String? defaultLanguage, List<String>? supportedLanguages,
+    String? defaultLanguage, List<String>? supportedLanguages,
     Map<String, String>? titleTranslations, Map<String, String>? descriptionTranslations,
-    String? companyId, DataStoreConfig? dataStoreConfig,
+    String? companyId, DataStoreConfig? dataStoreConfig, bool? isAppSheetMode,
   }) {
     return FormModel(
       id: id ?? this.id,
       title: title ?? this.title,
       description: description ?? this.description,
       sections: sections ?? List.from(this.sections.map((e) => e.copyWith())),
-      isTypeformMode: isTypeformMode ?? this.isTypeformMode,
       defaultLanguage: defaultLanguage ?? this.defaultLanguage,
       supportedLanguages: supportedLanguages ?? List.from(this.supportedLanguages),
       titleTranslations: titleTranslations ?? Map.from(this.titleTranslations),
       descriptionTranslations: descriptionTranslations ?? Map.from(this.descriptionTranslations),
       companyId: companyId ?? this.companyId,
       dataStoreConfig: dataStoreConfig ?? this.dataStoreConfig,
+      isAppSheetMode: isAppSheetMode ?? this.isAppSheetMode,
     );
   }
 
@@ -367,7 +368,6 @@ class FormModel {
       title: json['title'] ?? 'Untitled Form',
       description: json['description'] ?? '',
       sections: (json['sections'] as List<dynamic>?)?.map((e) => FormSectionModel.fromJson(e)).toList(),
-      isTypeformMode: json['isTypeformMode'] ?? false,
       defaultLanguage: json['defaultLanguage'] ?? 'en',
       supportedLanguages: List<String>.from(json['supportedLanguages'] ?? ['en']),
       titleTranslations: Map<String, String>.from(json['titleTranslations'] ?? {}),
@@ -376,6 +376,7 @@ class FormModel {
       dataStoreConfig: json['dataStoreConfig'] != null 
           ? DataStoreConfig.fromJson(json['dataStoreConfig']) 
           : const DataStoreConfig(),
+      isAppSheetMode: json['isAppSheetMode'] ?? true,
     );
   }
 
@@ -385,13 +386,13 @@ class FormModel {
       'title': title,
       'description': description,
       'sections': sections.map((e) => e.toJson()).toList(),
-      'isTypeformMode': isTypeformMode,
       'defaultLanguage': defaultLanguage,
       'supportedLanguages': supportedLanguages,
       'titleTranslations': titleTranslations,
       'descriptionTranslations': descriptionTranslations,
       'companyId': companyId,
       'dataStoreConfig': dataStoreConfig.toJson(),
+      'isAppSheetMode': isAppSheetMode,
     };
   }
 }

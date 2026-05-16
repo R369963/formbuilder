@@ -54,6 +54,8 @@ dependencies:
   http: ^1.6.0
   supabase_flutter: ^2.12.4
   translator: ^1.0.4+1
+  fl_chart: ^0.69.0
+  razorpay_flutter: ^1.4.5
 
 dev_dependencies:
   flutter_test:

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_models.dart';
 import '../models/form_models.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class AuthController extends GetxController {
   final Rx<AppUser?> currentUser = Rx<AppUser?>(null);
@@ -47,7 +48,7 @@ class AuthController extends GetxController {
         }
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to fetch user profile.');
+      AppSnackbar.show('Error', 'Failed to fetch user profile.');
     }
   }
 
@@ -78,9 +79,9 @@ class AuthController extends GetxController {
         await _fetchAppUser(credential.user!.uid, credential.user!.email!);
       }
     } on FirebaseAuthException catch (e) {
-      Get.snackbar('Login Failed', e.message ?? 'Unknown error occurred', snackPosition: SnackPosition.BOTTOM);
+      AppSnackbar.show('Login Failed', e.message ?? 'Unknown error occurred', snackPosition: SnackPosition.BOTTOM);
     } catch (e) {
-      Get.snackbar('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
+      AppSnackbar.show('Error', e.toString(), snackPosition: SnackPosition.BOTTOM);
     }
   }
 

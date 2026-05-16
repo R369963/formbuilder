@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../models/form_models.dart';
 import '../../controllers/form_builder_controller.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class TypeformPreview extends StatefulWidget {
   const TypeformPreview({Key? key}) : super(key: key);
@@ -258,6 +259,34 @@ class _TypeformPreviewState extends State<TypeformPreview> {
   }
 
   Widget _buildTypeformSlide(QuestionModel question, int index, int total) {
+    if (question.type == QuestionType.show) {
+      return Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 700),
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _t(question.title.isEmpty ? 'Section Header' : question.title, question.titleTranslations),
+                style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.blue),
+                textAlign: TextAlign.center,
+              ),
+              if (question.description.isNotEmpty || _t(question.description, question.descriptionTranslations).isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text(
+                  _t(question.description, question.descriptionTranslations), 
+                  style: const TextStyle(fontSize: 22, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
     return Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 700),
@@ -294,6 +323,9 @@ class _TypeformPreviewState extends State<TypeformPreview> {
   Widget _buildTypeformInput(QuestionModel question) {
     // Elegant large inputs
     switch (question.type) {
+      case QuestionType.show:
+        return const SizedBox.shrink();
+
       case QuestionType.text:
       case QuestionType.email:
       case QuestionType.number:
@@ -304,6 +336,92 @@ class _TypeformPreviewState extends State<TypeformPreview> {
             border: UnderlineInputBorder(),
             focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
           ),
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.longText:
+        return TextField(
+          style: const TextStyle(fontSize: 24),
+          maxLines: 4,
+          decoration: const InputDecoration(
+            hintText: 'Type your detailed answer here...',
+            border: OutlineInputBorder(),
+            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+          ),
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.url:
+        return TextField(
+          style: const TextStyle(fontSize: 28),
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(
+            hintText: 'https://',
+            prefixIcon: Icon(Icons.link, size: 32),
+            border: UnderlineInputBorder(),
+            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+          ),
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.decimal:
+        return TextField(
+          style: const TextStyle(fontSize: 28),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            hintText: '0.00',
+            prefixIcon: Icon(Icons.money, size: 32),
+            border: UnderlineInputBorder(),
+            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+          ),
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.price:
+        return TextField(
+          style: const TextStyle(fontSize: 28),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            hintText: '0.00',
+            prefixText: '\$ ',
+            prefixStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            border: UnderlineInputBorder(),
+            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+          ),
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.percent:
+        return TextField(
+          style: const TextStyle(fontSize: 28),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            hintText: '0',
+            suffixText: '%',
+            suffixStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            border: UnderlineInputBorder(),
+            focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+          ),
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.yesNo:
+        return _TypeformInteractiveYesNo(
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.color:
+        return _TypeformInteractiveColorPicker(
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.date:
+        return _TypeformInteractiveDateOnly(
+          onChanged: (val) => setState(() => answers[question.id] = val),
+        );
+
+      case QuestionType.time:
+        return _TypeformInteractiveTimeOnly(
           onChanged: (val) => setState(() => answers[question.id] = val),
         );
       
@@ -455,19 +573,19 @@ class __InteractiveTypeformMediaButtonState extends State<_InteractiveTypeformMe
       } else if (widget.type == QuestionType.location) {
         bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
         if (!serviceEnabled) {
-          Get.snackbar('Error', 'Location services are disabled.');
+          AppSnackbar.show('Error', 'Location services are disabled.');
           return;
         }
         LocationPermission permission = await Geolocator.checkPermission();
         if (permission == LocationPermission.denied) {
           permission = await Geolocator.requestPermission();
           if (permission == LocationPermission.denied) {
-            Get.snackbar('Error', 'Location permissions are denied');
+            AppSnackbar.show('Error', 'Location permissions are denied');
             return;
           }
         }
         if (permission == LocationPermission.deniedForever) {
-          Get.snackbar('Error', 'Location permissions are permanently denied.');
+          AppSnackbar.show('Error', 'Location permissions are permanently denied.');
           return;
         }
         Position position = await Geolocator.getCurrentPosition();
@@ -479,7 +597,7 @@ class __InteractiveTypeformMediaButtonState extends State<_InteractiveTypeformMe
         widget.onChanged(locStr);
       }
     } catch (e) {
-      Get.snackbar('Error', 'Action failed: $e');
+      AppSnackbar.show('Error', 'Action failed: $e');
     }
   }
 
@@ -562,6 +680,174 @@ class __TypeformInteractiveDateTimeState extends State<_TypeformInteractiveDateT
         focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
         hintText: _selectedDate == null ? 'Select Date...' : '${_selectedDate!.toLocal()}'.split(' ')[0],
         suffixIcon: const Icon(Icons.calendar_today, size: 32)
+      )
+    );
+  }
+}
+
+class _TypeformInteractiveYesNo extends StatefulWidget {
+  final Function(bool) onChanged;
+  const _TypeformInteractiveYesNo({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __TypeformInteractiveYesNoState createState() => __TypeformInteractiveYesNoState();
+}
+
+class __TypeformInteractiveYesNoState extends State<_TypeformInteractiveYesNo> {
+  bool? _val;
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              setState(() => _val = true);
+              widget.onChanged(true);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              decoration: BoxDecoration(
+                color: _val == true ? Colors.green : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _val == true ? Colors.green : Colors.grey.shade300, width: 2)
+              ),
+              alignment: Alignment.center,
+              child: Text('YES', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: _val == true ? Colors.white : Colors.black)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              setState(() => _val = false);
+              widget.onChanged(false);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              decoration: BoxDecoration(
+                color: _val == false ? Colors.red : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _val == false ? Colors.red : Colors.grey.shade300, width: 2)
+              ),
+              alignment: Alignment.center,
+              child: Text('NO', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: _val == false ? Colors.white : Colors.black)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TypeformInteractiveColorPicker extends StatefulWidget {
+  final Function(String) onChanged;
+  const _TypeformInteractiveColorPicker({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __TypeformInteractiveColorPickerState createState() => __TypeformInteractiveColorPickerState();
+}
+
+class __TypeformInteractiveColorPickerState extends State<_TypeformInteractiveColorPicker> {
+  final List<Color> colors = [
+    Colors.red, Colors.pink, Colors.purple, Colors.deepPurple,
+    Colors.indigo, Colors.blue, Colors.lightBlue, Colors.cyan,
+    Colors.teal, Colors.green, Colors.lightGreen, Colors.lime,
+    Colors.yellow, Colors.amber, Colors.orange, Colors.deepOrange,
+    Colors.brown, Colors.grey, Colors.blueGrey, Colors.black,
+  ];
+  Color? _selectedColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 16, runSpacing: 16,
+      alignment: WrapAlignment.center,
+      children: colors.map((c) => GestureDetector(
+        onTap: () {
+          setState(() => _selectedColor = c);
+          widget.onChanged('#${c.value.toRadixString(16).substring(2).toUpperCase()}');
+        },
+        child: Container(
+          width: 56, height: 56,
+          decoration: BoxDecoration(
+            color: c,
+            shape: BoxShape.circle,
+            border: Border.all(color: _selectedColor == c ? Colors.black : Colors.transparent, width: 4),
+            boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(2, 2))]
+          ),
+          child: _selectedColor == c ? const Icon(Icons.check, color: Colors.white, size: 32) : null,
+        ),
+      )).toList(),
+    );
+  }
+}
+
+class _TypeformInteractiveDateOnly extends StatefulWidget {
+  final Function(String) onChanged;
+  const _TypeformInteractiveDateOnly({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __TypeformInteractiveDateOnlyState createState() => __TypeformInteractiveDateOnlyState();
+}
+
+class __TypeformInteractiveDateOnlyState extends State<_TypeformInteractiveDateOnly> {
+  DateTime? _selectedDate;
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      readOnly: true,
+      style: const TextStyle(fontSize: 28),
+      onTap: () async {
+        final date = await showDatePicker(
+          context: context, 
+          initialDate: DateTime.now(), 
+          firstDate: DateTime(2000), 
+          lastDate: DateTime(2100)
+        );
+        if (date != null) {
+          setState(() => _selectedDate = date);
+          widget.onChanged('${date.toLocal()}'.split(' ')[0]);
+        }
+      },
+      decoration: InputDecoration(
+        border: const UnderlineInputBorder(),
+        focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+        hintText: _selectedDate == null ? 'Select Date...' : '${_selectedDate!.toLocal()}'.split(' ')[0],
+        suffixIcon: const Icon(Icons.date_range, size: 32)
+      )
+    );
+  }
+}
+
+class _TypeformInteractiveTimeOnly extends StatefulWidget {
+  final Function(String) onChanged;
+  const _TypeformInteractiveTimeOnly({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __TypeformInteractiveTimeOnlyState createState() => __TypeformInteractiveTimeOnlyState();
+}
+
+class __TypeformInteractiveTimeOnlyState extends State<_TypeformInteractiveTimeOnly> {
+  TimeOfDay? _selectedTime;
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      readOnly: true,
+      style: const TextStyle(fontSize: 28),
+      onTap: () async {
+        final time = await showTimePicker(
+          context: context, 
+          initialTime: TimeOfDay.now()
+        );
+        if (time != null) {
+          setState(() => _selectedTime = time);
+          widget.onChanged(time.format(context));
+        }
+      },
+      decoration: InputDecoration(
+        border: const UnderlineInputBorder(),
+        focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.black, width: 2)),
+        hintText: _selectedTime == null ? 'Select Time...' : _selectedTime!.format(context),
+        suffixIcon: const Icon(Icons.access_time, size: 32)
       )
     );
   }

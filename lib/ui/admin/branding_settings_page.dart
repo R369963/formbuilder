@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../controllers/branding_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../models/branding_model.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class BrandingSettingsPage extends StatefulWidget {
   const BrandingSettingsPage({super.key});
@@ -48,7 +49,7 @@ class _BrandingSettingsPageState extends State<BrandingSettingsPage> {
   Future<void> _saveSettings() async {
     final companyId = _authController.currentUser.value?.companyId;
     if (companyId == null) {
-      Get.snackbar('Error', 'Company ID missing');
+      AppSnackbar.show('Error', 'Company ID missing');
       return;
     }
 
@@ -60,7 +61,7 @@ class _BrandingSettingsPageState extends State<BrandingSettingsPage> {
     );
 
     await _brandingController.saveBranding(branding);
-    Get.snackbar('Success', 'Branding settings updated successfully');
+    AppSnackbar.show('Success', 'Branding settings updated successfully');
   }
 
   @override

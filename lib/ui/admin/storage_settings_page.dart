@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../models/storage_config_model.dart';
 import '../../controllers/auth_controller.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class StorageSettingsPage extends StatefulWidget {
   const StorageSettingsPage({super.key});
@@ -156,7 +157,7 @@ function doPost(e) {
         });
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to load storage settings');
+      AppSnackbar.show('Error', 'Failed to load storage settings');
     }
     setState(() => _isLoading = false);
   }
@@ -179,9 +180,9 @@ function doPost(e) {
 
     try {
       await _firestore.collection('storage_configs').doc(companyId).set(config.toJson());
-      Get.snackbar('Success', 'Storage settings saved successfully');
+      AppSnackbar.show('Success', 'Storage settings saved successfully');
     } catch (e) {
-      Get.snackbar('Error', 'Failed to save settings: $e');
+      AppSnackbar.show('Error', 'Failed to save settings: $e');
     }
 
     setState(() => _isLoading = false);
@@ -354,7 +355,7 @@ function doPost(e) {
                     label: const Text('Copy'),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: _appsScriptCode));
-                      Get.snackbar('Copied', 'Apps Script code copied to clipboard');
+                      AppSnackbar.show('Copied', 'Apps Script code copied to clipboard');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white24,

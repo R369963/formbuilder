@@ -10,6 +10,7 @@ class AppUser {
   final UserRole role;
   final String? companyId; // The tenant partition boundary
   final String? companyName; 
+  final bool isPremium;
 
   const AppUser({
     required this.uid,
@@ -17,6 +18,7 @@ class AppUser {
     this.role = UserRole.endUser,
     this.companyId,
     this.companyName,
+    this.isPremium = false,
   });
 
   bool get isSuperAdmin => role == UserRole.superAdmin;
@@ -32,6 +34,7 @@ class AppUser {
       ),
       companyId: json['companyId'],
       companyName: json['companyName'],
+      isPremium: json['isPremium'] ?? false,
     );
   }
 
@@ -41,6 +44,7 @@ class AppUser {
       'role': role.name,
       'companyId': companyId,
       'companyName': companyName,
+      'isPremium': isPremium,
     };
   }
 }

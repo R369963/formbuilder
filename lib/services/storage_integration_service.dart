@@ -52,13 +52,21 @@ class StorageIntegrationService {
         String finalKey = questionTitles[key] ?? key;
         dynamic finalValue = entry.value;
 
-        if (finalValue is DateTime) {
+        if (finalValue == null) {
+          finalValue = '';
+        } else if (finalValue is DateTime) {
           finalValue = finalValue.toIso8601String();
+        } else if (finalValue is List) {
+          finalValue = finalValue.join(', ');
+        } else if (finalValue is Map) {
+          finalValue = jsonEncode(finalValue);
+        } else {
+          finalValue = finalValue.toString();
         }
 
         final valLower = val.toLowerCase();
         final qType = questionTypes[key];
-        final isFileQuestion = qType == QuestionType.photo || qType == QuestionType.video || qType == QuestionType.audio || qType == QuestionType.fileUpload;
+        final isFileQuestion = qType == QuestionType.photo || qType == QuestionType.video || qType == QuestionType.audio || qType == QuestionType.fileUpload || qType == QuestionType.signature;
         
         bool seemsLikeFile = isFileQuestion || (val.startsWith('/') || val.startsWith('file://') || val.startsWith('blob:')) && 
           (valLower.endsWith('.jpg') || valLower.endsWith('.jpeg') || valLower.endsWith('.png') || valLower.endsWith('.mp4') || valLower.endsWith('.m4a') || valLower.endsWith('.pdf'));

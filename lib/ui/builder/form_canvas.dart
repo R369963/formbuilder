@@ -276,6 +276,26 @@ class FormCanvas extends StatelessWidget {
 
       case QuestionType.barcode:
         return Container(height: 100, decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid)), child: const Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.qr_code_scanner, color: Colors.grey, size: 32), SizedBox(height: 8), Text('User will scan barcode/QR', style: TextStyle(color: Colors.grey))])));
+      case QuestionType.decimal:
+        return const TextField(decoration: InputDecoration(hintText: 'Decimal number', border: UnderlineInputBorder(), enabled: false, prefixIcon: Icon(Icons.money, size: 20)));
+      case QuestionType.price:
+        return const TextField(decoration: InputDecoration(hintText: 'Price amount', border: UnderlineInputBorder(), enabled: false, prefixText: '\$ '));
+      case QuestionType.percent:
+        return const TextField(decoration: InputDecoration(hintText: 'Percentage', border: UnderlineInputBorder(), enabled: false, suffixText: '%'));
+      case QuestionType.longText:
+        return const TextField(decoration: InputDecoration(hintText: 'Long answer text', border: OutlineInputBorder(), enabled: false), maxLines: 3);
+      case QuestionType.yesNo:
+        return const Row(children: [Icon(Icons.toggle_on, color: Colors.blue, size: 28), SizedBox(width: 8), Text('Yes / No Toggle', style: TextStyle(color: Colors.grey))]);
+      case QuestionType.color:
+        return const Row(children: [Icon(Icons.color_lens, color: Colors.blue, size: 24), SizedBox(width: 8), Text('Color Picker Swatch', style: TextStyle(color: Colors.grey))]);
+      case QuestionType.date:
+        return const TextField(decoration: InputDecoration(hintText: 'Select Date', border: UnderlineInputBorder(), enabled: false, suffixIcon: Icon(Icons.date_range, size: 20)));
+      case QuestionType.time:
+        return const TextField(decoration: InputDecoration(hintText: 'Select Time', border: UnderlineInputBorder(), enabled: false, suffixIcon: Icon(Icons.access_time, size: 20)));
+      case QuestionType.url:
+        return const TextField(decoration: InputDecoration(hintText: 'https://example.com', border: UnderlineInputBorder(), enabled: false, prefixIcon: Icon(Icons.link, size: 20)));
+      case QuestionType.show:
+        return Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(4)), child: const Row(children: [Icon(Icons.info, color: Colors.blue, size: 20), SizedBox(width: 8), Text('Descriptive Section Header (No Input)', style: TextStyle(color: Colors.blue, fontWeight: FontWeight.w500))]));
     }
   }
 }

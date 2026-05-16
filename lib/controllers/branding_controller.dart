@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/branding_model.dart';
 import 'auth_controller.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class BrandingController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -40,7 +41,7 @@ class BrandingController extends GetxController {
         currentBranding.value = null; // No custom branding set yet
       }
     }, onError: (e) {
-      Get.snackbar('Error Loading Branding', e.toString());
+      AppSnackbar.show('Error Loading Branding', e.toString());
     });
   }
 
@@ -79,7 +80,7 @@ class BrandingController extends GetxController {
           .doc(branding.companyId)
           .set(branding.toJson());
     } catch (e) {
-      Get.snackbar('Error', 'Failed to save branding settings: $e');
+      AppSnackbar.show('Error', 'Failed to save branding settings: $e');
     }
   }
 }

@@ -7,6 +7,8 @@ import 'package:get/get.dart';
 import '../../controllers/form_builder_controller.dart';
 import '../preview/standard_preview.dart';
 import '../preview/typeform_preview.dart';
+import '../preview/appsheet_preview.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class FormBuilderPage extends StatelessWidget {
   const FormBuilderPage({Key? key}) : super(key: key);
@@ -54,26 +56,13 @@ class FormBuilderPage extends StatelessWidget {
           const SizedBox(width: 8),
           TextButton.icon(
             onPressed: () {
-              if (controller.form.value.isTypeformMode) {
-                Get.to(() => const TypeformPreview());
-              } else {
-                Get.to(() => const StandardPreview());
-              }
+              // Now Enterprise (AppSheet) mode is default for everything
+              Get.to(() => const AppSheetPreview());
             },
             icon: const Icon(Icons.preview, color: Colors.white),
             label: const Text('Preview', style: TextStyle(color: Colors.white)),
           ),
           const SizedBox(width: 8),
-          TextButton.icon(
-            onPressed: () {
-               controller.togglePreviewMode(!controller.form.value.isTypeformMode);
-            },
-            icon: const Icon(Icons.swap_horiz, color: Colors.white),
-            label: Obx(() => Text(
-              controller.form.value.isTypeformMode ? 'Switch to Standard' : 'Switch to Typeform',
-              style: const TextStyle(color: Colors.white)
-            )),
-          ),
           const SizedBox(width: 16),
           ElevatedButton.icon(
              onPressed: () => _showPublishDialog(context, controller),
@@ -253,7 +242,7 @@ class FormBuilderPage extends StatelessWidget {
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(context);
-                Get.snackbar('Published', 'Form is now actively pushing to ${controller.form.value.dataStoreConfig.type.toString().split('.').last}!', 
+                AppSnackbar.show('Published', 'Form is now actively pushing to ${controller.form.value.dataStoreConfig.type.toString().split('.').last}!', 
                   backgroundColor: Colors.green, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
               },
               child: const Text('Save Configuration'),

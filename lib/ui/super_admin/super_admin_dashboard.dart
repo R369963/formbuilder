@@ -6,6 +6,7 @@ import '../../models/user_models.dart';
 import '../../services/super_admin_service.dart';
 import '../auth/login_page.dart';
 import '../widgets/language_selector.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class SuperAdminDashboard extends StatefulWidget {
   const SuperAdminDashboard({Key? key}) : super(key: key);
@@ -42,7 +43,7 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
           Obx(() => ElevatedButton(
             onPressed: isLoading.value ? null : () async {
               if (nameControl.text.isEmpty || emailControl.text.isEmpty || passControl.text.isEmpty) {
-                Get.snackbar('Error', 'Please fill all fields');
+                AppSnackbar.show('Error', 'Please fill all fields');
                 return;
               }
               isLoading.value = true;
@@ -53,9 +54,9 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                   password: passControl.text.trim(),
                 );
                 Get.back(); // close dialog
-                Get.snackbar('Success', 'Company Admin created successfully');
+                AppSnackbar.show('Success', 'Company Admin created successfully');
               } catch (e) {
-                Get.snackbar('Error', e.toString());
+                AppSnackbar.show('Error', e.toString());
               } finally {
                 isLoading.value = false;
               }

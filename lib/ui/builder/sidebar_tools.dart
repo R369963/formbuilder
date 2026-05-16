@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/form_builder_controller.dart';
 import '../../models/form_models.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class SidebarTools extends StatelessWidget {
   const SidebarTools({Key? key}) : super(key: key);
@@ -28,17 +29,28 @@ class SidebarTools extends StatelessWidget {
               padding: const EdgeInsets.all(8),
               children: [
                 _buildToolItem(context, controller, authController, QuestionType.text, Icons.short_text, 'Short Text'),
+                _buildToolItem(context, controller, authController, QuestionType.longText, Icons.notes, 'Long Text'),
                 _buildToolItem(context, controller, authController, QuestionType.email, Icons.email, 'Email'),
+                _buildToolItem(context, controller, authController, QuestionType.url, Icons.link, 'Website URL'),
                 _buildToolItem(context, controller, authController, QuestionType.number, Icons.numbers, 'Number'),
+                _buildToolItem(context, controller, authController, QuestionType.decimal, Icons.money, 'Decimal'),
+                _buildToolItem(context, controller, authController, QuestionType.price, Icons.attach_money, 'Price / Currency'),
+                _buildToolItem(context, controller, authController, QuestionType.percent, Icons.percent, 'Percent'),
                 const Divider(),
                 _buildToolItem(context, controller, authController, QuestionType.multipleChoice, Icons.radio_button_checked, 'Multiple Choice'),
                 _buildToolItem(context, controller, authController, QuestionType.dropdown, Icons.arrow_drop_down_circle, 'Dropdown'),
+                _buildToolItem(context, controller, authController, QuestionType.yesNo, Icons.toggle_on, 'Yes/No Switch'),
                 const Divider(),
                 _buildToolItem(context, controller, authController, QuestionType.rating, Icons.star, 'Rating'),
                 _buildToolItem(context, controller, authController, QuestionType.opinionScale, Icons.linear_scale, 'Opinion Scale'),
+                _buildToolItem(context, controller, authController, QuestionType.color, Icons.color_lens, 'Color Picker'),
+                const Divider(),
+                _buildToolItem(context, controller, authController, QuestionType.show, Icons.title, 'Section Header (Show)'),
                 const Divider(),
                 _buildToolItem(context, controller, authController, QuestionType.fileUpload, Icons.upload_file, 'File Upload'),
                 _buildToolItem(context, controller, authController, QuestionType.dateTime, Icons.calendar_today, 'Date/Time'),
+                _buildToolItem(context, controller, authController, QuestionType.date, Icons.date_range, 'Date Only'),
+                _buildToolItem(context, controller, authController, QuestionType.time, Icons.access_time, 'Time Only'),
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -90,7 +102,7 @@ class SidebarTools extends StatelessWidget {
         child: InkWell(
           onTap: () {
             if (isPremium && !hasAccess) {
-              Get.snackbar('Upgrade Required', 'You need a premium subscription to use the $label component.',
+              AppSnackbar.show('Upgrade Required', 'You need a premium subscription to use the $label component.',
                 backgroundColor: Colors.amber, colorText: Colors.black, snackPosition: SnackPosition.BOTTOM);
             } else {
               controller.addQuestion(type);

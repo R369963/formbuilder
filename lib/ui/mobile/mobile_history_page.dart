@@ -5,6 +5,7 @@ import '../../models/submission_model.dart';
 import '../../services/offline_sync_service.dart';
 import '../../models/form_models.dart';
 import '../../controllers/dashboard_controller.dart';
+import '../../controllers/submission_controller.dart';
 
 class MobileHistoryPage extends StatefulWidget {
   const MobileHistoryPage({Key? key}) : super(key: key);
@@ -16,6 +17,7 @@ class MobileHistoryPage extends StatefulWidget {
 class _MobileHistoryPageState extends State<MobileHistoryPage> {
   final OfflineSyncService _syncService = Get.find<OfflineSyncService>();
   final DashboardController _dashboardController = Get.find<DashboardController>();
+  final SubmissionController _submissionController = Get.find<SubmissionController>();
   
   List<FormSubmission> _history = [];
 
@@ -42,10 +44,41 @@ class _MobileHistoryPageState extends State<MobileHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        _loadHistory();
-      },
+    return Scaffold(
+      backgroundColor: Colors.grey.shade100,
+      appBar: AppBar(
+        title: const Text('Offline Data & Sync', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0.5,
+        actions: [
+          Obx(() {
+            final int pendingCount = _submissionController.pendingSubmissions.length;
+            if (pendingCount == 0) return const SizedBox.shrink();
+            
+            return Padding(
+              padding: const EdgeInsets.only(right: 16.0),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade100,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$pendingCount Pending',
+                    style: TextStyle(color: Colors.orange.shade800, fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                ),
+              ),
+            );
+          })
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _loadHistory();
+        },
       child: _history.isEmpty
           ? SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -120,6 +153,21 @@ class _MobileHistoryPageState extends State<MobileHistoryPage> {
                 );
               },
             ),
+      ),
+      floatingActionButton: Obx(() {
+        final bool hasPending = _submissionController.pendingSubmissions.isNotEmpty;
+        if (!hasPending) return const SizedBox.shrink();
+        
+        return FloatingActionButton.extended(
+          onPressed: () async {
+            await _submissionController.syncNow();
+            _loadHistory(); // Reload UI to show updated synced status
+          },
+          backgroundColor: Colors.orange.shade600,
+          icon: const Icon(Icons.sync, color: Colors.white),
+          label: const Text('Sync Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        );
+      }),
     );
   }
 

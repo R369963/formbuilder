@@ -10,6 +10,10 @@ import '../admin/submissions_viewer.dart';
 import '../admin/storage_settings_page.dart';
 import '../admin/branding_settings_page.dart';
 import '../widgets/language_selector.dart';
+import 'template_selection_page.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
+import 'data_dashboard_page.dart';
+import '../premium/upgrade_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({Key? key}) : super(key: key);
@@ -40,6 +44,19 @@ class DashboardPage extends StatelessWidget {
             icon: const Icon(Icons.person_add),
             label: Text('invite_users'.tr),
           ),
+          TextButton.icon(
+            onPressed: () {
+               final authController = Get.find<AuthController>();
+               final user = authController.currentUser.value;
+               if (user != null && user.isPremium) {
+                 Get.to(() => const DataDashboardPage());
+               } else {
+                 Get.to(() => const UpgradePage());
+               }
+            },
+            icon: const Icon(Icons.analytics, color: Colors.amber),
+            label: Text('Analytics', style: TextStyle(color: Colors.amber.shade700, fontWeight: FontWeight.bold)),
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: 'storage_settings'.tr,
@@ -68,13 +85,7 @@ class DashboardPage extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          final newForm = controller.createNewForm();
-          // Initialize builder with this form
-          if (!Get.isRegistered<FormBuilderController>()) {
-            Get.put(FormBuilderController());
-          }
-          Get.find<FormBuilderController>().initForm(newForm);
-          Get.to(() => const FormBuilderPage());
+          Get.to(() => const TemplateSelectionPage());
         },
         icon: const Icon(Icons.add),
         label: Text('create_form'.tr, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -142,21 +153,21 @@ class DashboardPage extends StatelessWidget {
                                 child: Icon(Icons.description, color: Colors.blue.shade700, size: 28),
                               ),
                               const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: form.isTypeformMode ? Colors.purple.shade50 : Colors.blue.shade50,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Text(
-                                  form.isTypeformMode ? 'Typeform' : 'Standard',
-                                  style: TextStyle(
-                                    fontSize: 11, 
-                                    fontWeight: FontWeight.w700, 
-                                    color: form.isTypeformMode ? Colors.purple.shade700 : Colors.blue.shade700
-                                  )
-                                ),
-                              )
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.shade50,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Text(
+                                    'Enterprise App',
+                                    style: TextStyle(
+                                      fontSize: 11, 
+                                      fontWeight: FontWeight.w700, 
+                                      color: Colors.green.shade700 
+                                    )
+                                  ),
+                                )
                             ],
                           ),
                           const SizedBox(height: 20),
@@ -212,7 +223,7 @@ class DashboardPage extends StatelessWidget {
     final AdminService adminService = AdminService();
 
     if (authController.currentUser.value == null) {
-      Get.snackbar('Error', 'Not logged in');
+      AppSnackbar.show('Error', 'Not logged in');
       return;
     }
 
@@ -238,7 +249,7 @@ class DashboardPage extends StatelessWidget {
           Obx(() => ElevatedButton(
             onPressed: isLoading.value ? null : () async {
               if (emailControl.text.isEmpty || passControl.text.isEmpty) {
-                Get.snackbar('Error', 'Please fill all fields');
+                AppSnackbar.show('Error', 'Please fill all fields');
                 return;
               }
               isLoading.value = true;
@@ -250,9 +261,9 @@ class DashboardPage extends StatelessWidget {
                   companyName: companyName,
                 );
                 Get.back(); // close dialog
-                Get.snackbar('Success', 'User invited successfully to $companyName');
+                AppSnackbar.show('Success', 'User invited successfully to $companyName');
               } catch (e) {
-                Get.snackbar('Error', 'Failed to invite user: ${e.toString()}');
+                AppSnackbar.show('Error', 'Failed to invite user: ${e.toString()}');
               } finally {
                 isLoading.value = false;
               }

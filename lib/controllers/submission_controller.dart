@@ -10,6 +10,7 @@ import '../models/form_models.dart';
 import '../services/offline_sync_service.dart';
 import '../services/storage_integration_service.dart';
 import '../controllers/auth_controller.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class SubmissionController extends GetxController {
   final OfflineSyncService _syncService = Get.find<OfflineSyncService>();
@@ -86,29 +87,50 @@ class SubmissionController extends GetxController {
           config = await _fetchStorageConfig(companyId);
         }
 
+        final isPremium = authController.currentUser.value?.isPremium ?? false;
+
         if (config != null && config.storageType != StorageType.defaultFirebase) {
           final formModel = await _getFormModel(submission.formId);
           await _integrationService.submitData(submission, config, formModel: formModel);
+          
+          if (isPremium) {
+            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+          }
         } else {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
 
         submission.synced = true;
         await _syncService.addToHistory(submission);
-        Get.snackbar('Success', 'Form submitted successfully!', snackPosition: SnackPosition.BOTTOM);
+        AppSnackbar.show('Success', 'Form submitted successfully!', snackPosition: SnackPosition.BOTTOM);
       } catch (e) {
         submission.synced = false;
         await _syncService.saveSubmission(submission);
         await _syncService.addToHistory(submission);
         _loadPendingSubmissions();
-        Get.snackbar('Saved Offline', 'Failed to submit, saved locally.', snackPosition: SnackPosition.BOTTOM);
+        AppSnackbar.show('Saved Offline', 'Failed to submit, saved locally.', snackPosition: SnackPosition.BOTTOM);
       }
     } else {
       submission.synced = false;
       await _syncService.saveSubmission(submission);
       await _syncService.addToHistory(submission);
       _loadPendingSubmissions();
-      Get.snackbar('Offline', 'Saved locally. Will sync when online.', snackPosition: SnackPosition.BOTTOM);
+      AppSnackbar.show('Offline', 'Saved locally. Will sync when online.', snackPosition: SnackPosition.BOTTOM);
+    }
+  }
+
+  Future<List<FormSubmission>> getSubmissionsForForm(String formId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('submissions')
+          .where('formId', isEqualTo: formId)
+          .orderBy('submittedAt', descending: true)
+          .get();
+          
+      return snapshot.docs.map((doc) => FormSubmission.fromJson(doc.data())).toList();
+    } catch (e) {
+      print('Error fetching submissions: $e');
+      return [];
     }
   }
 
@@ -129,12 +151,19 @@ class SubmissionController extends GetxController {
 
     for (var submission in pendingSubmissions.toList()) {
       try {
+        final isPremium = authController.currentUser.value?.isPremium ?? false;
+
         if (config != null && config.storageType != StorageType.defaultFirebase) {
           final formModel = await _getFormModel(submission.formId);
           await _integrationService.submitData(submission, config, formModel: formModel);
+          
+          if (isPremium) {
+            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+          }
         } else {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
+        
         await _syncService.markSubmissionAsSynced(submission.id);
         await _syncService.updateHistorySyncStatus(submission.id, true);
         successCount++;
@@ -147,10 +176,10 @@ class SubmissionController extends GetxController {
     
     _loadPendingSubmissions();
     if (successCount > 0) {
-       Get.snackbar('Synced', '$successCount submission(s) synced successfully.', snackPosition: SnackPosition.BOTTOM);
+       AppSnackbar.show('Synced', '$successCount submission(s) synced successfully.', snackPosition: SnackPosition.BOTTOM);
     }
     if (failCount > 0) {
-       Get.snackbar('Sync Failed', '$failCount failed. Error: $lastError', snackPosition: SnackPosition.BOTTOM, backgroundColor: const Color(0xFFF44336), colorText: const Color(0xFFFFFFFF));
+       AppSnackbar.show('Sync Failed', '$failCount failed. Error: $lastError', snackPosition: SnackPosition.BOTTOM, backgroundColor: const Color(0xFFF44336), colorText: const Color(0xFFFFFFFF));
     } else if (pendingSubmissions.isEmpty && isOnline.value) {
        // Optional fallback if needed
     }

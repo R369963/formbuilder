@@ -15,6 +15,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/submission_controller.dart';
 import '../../controllers/branding_controller.dart';
 import '../widgets/dynamic_translatable_text.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class MobileFormFiller extends StatefulWidget {
   final FormModel form;
@@ -33,7 +34,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
   Future<void> _submit() async {
     final user = _auth.currentUser.value;
     if (user == null) {
-      Get.snackbar('Error', 'Not logged in');
+      AppSnackbar.show('Error', 'Not logged in');
       return;
     }
 
@@ -127,6 +128,33 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
   }
 
   Widget _buildQuestionWidget(QuestionModel question) {
+    if (question.type == QuestionType.show) {
+      return Container(
+        decoration: BoxDecoration(
+          color: _brandingController.themeColor.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _brandingController.themeColor.withOpacity(0.2)),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DynamicTranslatableText(
+              question.title.isEmpty ? 'Section Header' : question.title,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _brandingController.themeColor),
+            ),
+            if (question.description.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              DynamicTranslatableText(
+                question.description,
+                style: TextStyle(color: Colors.grey.shade700, fontSize: 14, height: 1.4),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -166,6 +194,9 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
   Widget _buildInputForType(QuestionModel question) {
     switch (question.type) {
+      case QuestionType.show:
+        return const SizedBox.shrink();
+
       case QuestionType.text:
       case QuestionType.email:
       case QuestionType.number:
@@ -185,6 +216,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
         );
         
       case QuestionType.address:
+      case QuestionType.longText:
         return TextField(
           maxLines: 4,
           decoration: InputDecoration(
@@ -196,6 +228,95 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
           onChanged: (val) => _answers[question.id] = val,
+        );
+
+      case QuestionType.url:
+        return TextField(
+          keyboardType: TextInputType.url,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            prefixIcon: const Icon(Icons.link),
+            hintText: 'https://',
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+          onChanged: (val) => _answers[question.id] = val,
+        );
+
+      case QuestionType.decimal:
+        return TextField(
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            prefixIcon: const Icon(Icons.money),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+          onChanged: (val) => _answers[question.id] = val,
+        );
+
+      case QuestionType.price:
+        return TextField(
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            prefixText: '\$ ',
+            prefixStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+          onChanged: (val) => _answers[question.id] = val,
+        );
+
+      case QuestionType.percent:
+        return TextField(
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            suffixText: '%',
+            suffixStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+          onChanged: (val) => _answers[question.id] = val,
+        );
+
+      case QuestionType.yesNo:
+        return _MobileInteractiveYesNo(
+          themeColor: _brandingController.themeColor,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.color:
+        return _MobileInteractiveColorPicker(
+          themeColor: _brandingController.themeColor,
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.date:
+        return _MobileInteractiveDateOnly(
+          onChanged: (val) => setState(() => _answers[question.id] = val),
+        );
+
+      case QuestionType.time:
+        return _MobileInteractiveTimeOnly(
+          onChanged: (val) => setState(() => _answers[question.id] = val),
         );
 
       case QuestionType.multipleChoice:
@@ -337,19 +458,19 @@ class __MobileInteractiveMediaButtonState extends State<_MobileInteractiveMediaB
       } else if (widget.type == QuestionType.location) {
         bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
         if (!serviceEnabled) {
-          Get.snackbar('Error', 'Location services are disabled.');
+          AppSnackbar.show('Error', 'Location services are disabled.');
           return;
         }
         LocationPermission permission = await Geolocator.checkPermission();
         if (permission == LocationPermission.denied) {
           permission = await Geolocator.requestPermission();
           if (permission == LocationPermission.denied) {
-            Get.snackbar('Error', 'Location permissions are denied');
+            AppSnackbar.show('Error', 'Location permissions are denied');
             return;
           }
         }
         if (permission == LocationPermission.deniedForever) {
-          Get.snackbar('Error', 'Location permissions are permanently denied.');
+          AppSnackbar.show('Error', 'Location permissions are permanently denied.');
           return;
         }
         Position position = await Geolocator.getCurrentPosition();
@@ -361,7 +482,7 @@ class __MobileInteractiveMediaButtonState extends State<_MobileInteractiveMediaB
         widget.onChanged(locStr);
       }
     } catch (e) {
-      Get.snackbar('Error', 'Action failed: $e');
+      AppSnackbar.show('Error', 'Action failed: $e');
     }
   }
 
@@ -512,7 +633,7 @@ class __MobileLiveCameraCaptureState extends State<_MobileLiveCameraCapture> {
         if (mounted) setState(() {});
       }
     } catch (e) {
-      Get.snackbar('Camera Error', e.toString());
+      AppSnackbar.show('Camera Error', e.toString());
     }
   }
 
@@ -530,7 +651,7 @@ class __MobileLiveCameraCaptureState extends State<_MobileLiveCameraCapture> {
       setState(() => _capturedFile = file);
       widget.onChanged(file.path);
     } catch (e) {
-      Get.snackbar('Error', 'Failed to take photo: $e');
+      AppSnackbar.show('Error', 'Failed to take photo: $e');
     }
   }
 
@@ -540,7 +661,7 @@ class __MobileLiveCameraCaptureState extends State<_MobileLiveCameraCapture> {
       await _controller!.startVideoRecording();
       setState(() => _isRecording = true);
     } catch (e) {
-      Get.snackbar('Error', 'Failed to start recording: $e');
+      AppSnackbar.show('Error', 'Failed to start recording: $e');
     }
   }
 
@@ -557,7 +678,7 @@ class __MobileLiveCameraCaptureState extends State<_MobileLiveCameraCapture> {
       await _videoController!.initialize();
       setState((){});
     } catch (e) {
-      Get.snackbar('Error', 'Failed to stop recording: $e');
+      AppSnackbar.show('Error', 'Failed to stop recording: $e');
     }
   }
 
@@ -703,10 +824,10 @@ class __MobileLiveAudioCaptureState extends State<_MobileLiveAudioCapture> {
         await _audioRecorder.start(const RecordConfig(), path: ''); 
         setState(() => _isRecording = true);
       } else {
-        Get.snackbar('Error', 'Microphone permission denied');
+        AppSnackbar.show('Error', 'Microphone permission denied');
       }
     } catch (e) {
-      Get.snackbar('Error', 'Failed to start recording: $e');
+      AppSnackbar.show('Error', 'Failed to start recording: $e');
     }
   }
 
@@ -723,7 +844,7 @@ class __MobileLiveAudioCaptureState extends State<_MobileLiveAudioCapture> {
       }
     } catch (e) {
       setState(() => _isRecording = false);
-      Get.snackbar('Error', 'Failed to stop recording: $e');
+      AppSnackbar.show('Error', 'Failed to stop recording: $e');
     }
   }
 
@@ -788,6 +909,179 @@ class __MobileLiveAudioCaptureState extends State<_MobileLiveAudioCapture> {
           )
         ],
       ),
+    );
+  }
+}
+
+class _MobileInteractiveYesNo extends StatefulWidget {
+  final Color themeColor;
+  final Function(bool) onChanged;
+  const _MobileInteractiveYesNo({Key? key, required this.themeColor, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveYesNoState createState() => __MobileInteractiveYesNoState();
+}
+
+class __MobileInteractiveYesNoState extends State<_MobileInteractiveYesNo> {
+  bool? _val;
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              setState(() => _val = true);
+              widget.onChanged(true);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(
+                color: _val == true ? widget.themeColor : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _val == true ? widget.themeColor : Colors.grey.shade300)
+              ),
+              alignment: Alignment.center,
+              child: Text('Yes', style: TextStyle(fontWeight: FontWeight.bold, color: _val == true ? Colors.white : Colors.black87)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              setState(() => _val = false);
+              widget.onChanged(false);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(
+                color: _val == false ? Colors.red.shade400 : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _val == false ? Colors.red.shade400 : Colors.grey.shade300)
+              ),
+              alignment: Alignment.center,
+              child: Text('No', style: TextStyle(fontWeight: FontWeight.bold, color: _val == false ? Colors.white : Colors.black87)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MobileInteractiveColorPicker extends StatefulWidget {
+  final Color themeColor;
+  final Function(String) onChanged;
+  const _MobileInteractiveColorPicker({Key? key, required this.themeColor, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveColorPickerState createState() => __MobileInteractiveColorPickerState();
+}
+
+class __MobileInteractiveColorPickerState extends State<_MobileInteractiveColorPicker> {
+  final List<Color> colors = [
+    Colors.red, Colors.pink, Colors.purple, Colors.deepPurple,
+    Colors.indigo, Colors.blue, Colors.lightBlue, Colors.cyan,
+    Colors.teal, Colors.green, Colors.lightGreen, Colors.lime,
+    Colors.yellow, Colors.amber, Colors.orange, Colors.deepOrange,
+    Colors.brown, Colors.grey, Colors.blueGrey, Colors.black,
+  ];
+  Color? _selectedColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 10, runSpacing: 10,
+      children: colors.map((c) => GestureDetector(
+        onTap: () {
+          setState(() => _selectedColor = c);
+          widget.onChanged('#${c.value.toRadixString(16).substring(2).toUpperCase()}');
+        },
+        child: Container(
+          width: 38, height: 38,
+          decoration: BoxDecoration(
+            color: c,
+            shape: BoxShape.circle,
+            border: Border.all(color: _selectedColor == c ? widget.themeColor : Colors.transparent, width: 3)
+          ),
+          child: _selectedColor == c ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
+        ),
+      )).toList(),
+    );
+  }
+}
+
+class _MobileInteractiveDateOnly extends StatefulWidget {
+  final Function(String) onChanged;
+  const _MobileInteractiveDateOnly({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveDateOnlyState createState() => __MobileInteractiveDateOnlyState();
+}
+
+class __MobileInteractiveDateOnlyState extends State<_MobileInteractiveDateOnly> {
+  DateTime? _selectedDate;
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      readOnly: true,
+      onTap: () async {
+        final date = await showDatePicker(
+          context: context, 
+          initialDate: DateTime.now(), 
+          firstDate: DateTime(2000), 
+          lastDate: DateTime(2100)
+        );
+        if (date != null) {
+          setState(() => _selectedDate = date);
+          widget.onChanged('${date.toLocal()}'.split(' ')[0]);
+        }
+      },
+      decoration: InputDecoration(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        hintText: _selectedDate == null ? 'Select Date' : '${_selectedDate!.toLocal()}'.split(' ')[0],
+        suffixIcon: const Icon(Icons.date_range),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      )
+    );
+  }
+}
+
+class _MobileInteractiveTimeOnly extends StatefulWidget {
+  final Function(String) onChanged;
+  const _MobileInteractiveTimeOnly({Key? key, required this.onChanged}) : super(key: key);
+  @override
+  __MobileInteractiveTimeOnlyState createState() => __MobileInteractiveTimeOnlyState();
+}
+
+class __MobileInteractiveTimeOnlyState extends State<_MobileInteractiveTimeOnly> {
+  TimeOfDay? _selectedTime;
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      readOnly: true,
+      onTap: () async {
+        final time = await showTimePicker(
+          context: context, 
+          initialTime: TimeOfDay.now()
+        );
+        if (time != null) {
+          setState(() => _selectedTime = time);
+          widget.onChanged(time.format(context));
+        }
+      },
+      decoration: InputDecoration(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        hintText: _selectedTime == null ? 'Select Time' : _selectedTime!.format(context),
+        suffixIcon: const Icon(Icons.access_time),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      )
     );
   }
 }

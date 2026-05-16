@@ -10,6 +10,8 @@ import '../auth/login_page.dart';
 import 'mobile_form_filler.dart';
 import 'mobile_history_page.dart';
 import '../widgets/language_selector.dart';
+import '../premium/upgrade_page.dart';
+import '../dashboard/data_dashboard_page.dart';
 
 class MobileDashboardPage extends StatefulWidget {
   const MobileDashboardPage({Key? key}) : super(key: key);
@@ -248,6 +250,14 @@ class _MobileDashboardPageState extends State<MobileDashboardPage> {
         children: [
           _buildFormsList(),
           const MobileHistoryPage(),
+          Obx(() {
+            final user = _authController.currentUser.value;
+            if (user != null && user.isPremium) {
+              return const DataDashboardPage();
+            } else {
+              return const UpgradePage();
+            }
+          }),
         ],
       ),
       bottomNavigationBar: BottomNavigationBar(
@@ -266,6 +276,10 @@ class _MobileDashboardPageState extends State<MobileDashboardPage> {
           BottomNavigationBarItem(
             icon: const Icon(Icons.history),
             label: 'history'.tr,
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.analytics),
+            label: 'analytics'.tr,
           ),
         ],
       ),

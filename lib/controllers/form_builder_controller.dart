@@ -460,9 +460,6 @@ class FormBuilderController extends GetxController {
     }
   }
 
-  void togglePreviewMode(bool isTypeform) {
-    form.value = form.value.copyWith(isTypeformMode: isTypeform);
-  }
 
   void selectElement(String? id) {
     selectedElementId.value = id;
