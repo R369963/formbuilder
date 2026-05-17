@@ -29,13 +29,17 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
     
-    var sheetName = data.formName || "Submissions";
+    // Sanitize sheet name: Google Sheets doesn't allow: / \\ ? * : [ ]
+    // Also max length is 31 characters
+    var rawName = data.formName || "Submissions";
+    var sheetName = rawName.replace(/[\\/\\?\\*\\:\\[\\]]/g, "_").substring(0, 31);
+    
     var sheet = ss.getSheetByName(sheetName);
     if (!sheet) {
       sheet = ss.insertSheet(sheetName);
     }
     
-    // Replace with your Google Drive Folder ID for file uploads. If left as is, files will go to the root folder.
+    // Replace with your Google Drive Folder ID for file uploads.
     var driveFolderId = "YOUR_DRIVE_FOLDER_ID_HERE"; 
     var folder;
     try {
@@ -71,13 +75,12 @@ function doPost(e) {
       }
     }
     
-    // Create a flat row object with only user data and form name
+    // Create a flat row object
     var rowObject = {};
-    if (data.formName) {
-      rowObject["Form Name"] = data.formName;
-    }
+    rowObject["Timestamp"] = new Date().toLocaleString();
+    if (data.userId) rowObject["User ID"] = data.userId;
     
-    // Add all processed answers to the row object
+    // Add all processed answers
     for (var key in processedAnswers) {
        rowObject[key] = processedAnswers[key];
     }
@@ -89,7 +92,7 @@ function doPost(e) {
       headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
     }
     
-    // If sheet is empty, initialize headers
+    // Initialize headers if empty
     if (headers.length === 0 || (headers.length === 1 && headers[0] === "")) {
        headers = Object.keys(rowObject);
        if (headers.length > 0) {
@@ -97,7 +100,7 @@ function doPost(e) {
        }
     }
     
-    // Check for missing headers and add them
+    // Append missing headers
     for (var key in rowObject) {
        if (headers.indexOf(key) === -1) {
           headers.push(key);
@@ -113,7 +116,7 @@ function doPost(e) {
     
     sheet.appendRow(rowData);
     
-    return ContentService.createTextOutput(JSON.stringify({"status": "success"})).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({"status": "success", "sheet": sheetName})).setMimeType(ContentService.MimeType.JSON);
   } catch (error) {
     return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": error.toString()})).setMimeType(ContentService.MimeType.JSON);
   }

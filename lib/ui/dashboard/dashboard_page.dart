@@ -13,6 +13,7 @@ import '../widgets/language_selector.dart';
 import 'template_selection_page.dart';
 import 'package:form_builder_admin/utils/app_snackbar.dart';
 import 'data_dashboard_page.dart';
+import '../../controllers/data_dashboard_controller.dart';
 import '../premium/upgrade_page.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -45,10 +46,10 @@ class DashboardPage extends StatelessWidget {
             label: Text('invite_users'.tr),
           ),
           TextButton.icon(
-            onPressed: () {
-               final authController = Get.find<AuthController>();
-               final user = authController.currentUser.value;
-               if (user != null && user.isPremium) {
+            onPressed: () async {
+               final dataController = Get.put(DataDashboardController());
+               await dataController.checkAccess();
+               if (dataController.canAccessAnalytics.value) {
                  Get.to(() => const DataDashboardPage());
                } else {
                  Get.to(() => const UpgradePage());

@@ -7,7 +7,36 @@ import '../models/submission_model.dart';
 import '../models/form_models.dart';
 
 class StorageIntegrationService {
-  Future<void> submitData(FormSubmission submission, CompanyStorageConfig config, {FormModel? formModel}) async {
+  Future<void> submitData(FormSubmission submission, CompanyStorageConfig config, {FormModel? formModel, DataStoreConfig? formConfig}) async {
+    // If the form has a specific dataStoreConfig that is not default, we prioritize it
+    if (formConfig != null && formConfig.type != DataStoreType.firebase) {
+      switch (formConfig.type) {
+        case DataStoreType.googleSheets:
+          if (formConfig.endpointUrl == null || formConfig.endpointUrl!.isEmpty) return;
+          // Map formConfig to a temporary CompanyStorageConfig for the existing methods
+          final tempConfig = CompanyStorageConfig(
+            companyId: config.companyId,
+            storageType: StorageType.googleSheets,
+            googleAppsScriptUrl: formConfig.endpointUrl,
+          );
+          await _submitToGoogleSheets(submission, tempConfig, formModel);
+          return;
+        case DataStoreType.supabase:
+          if (formConfig.endpointUrl == null || formConfig.endpointUrl!.isEmpty) return;
+          final tempConfig = CompanyStorageConfig(
+            companyId: config.companyId,
+            storageType: StorageType.supabase,
+            supabaseUrl: formConfig.endpointUrl,
+            supabaseAnonKey: formConfig.apiKey,
+          );
+          await _submitToSupabase(submission, tempConfig);
+          return;
+        default:
+          break;
+      }
+    }
+
+    // Fallback to company-wide config
     switch (config.storageType) {
       case StorageType.googleSheets:
         await _submitToGoogleSheets(submission, config, formModel);
@@ -16,12 +45,9 @@ class StorageIntegrationService {
         await _submitToSupabase(submission, config);
         break;
       case StorageType.customFirebase:
-        // Firebase routing would typically involve initializing a secondary app
-        // For simplicity in this demo, we'll assume it's handled via a cloud function or REST API
         await _submitToCustomFirebaseREST(submission, config);
         break;
       case StorageType.defaultFirebase:
-        // Handled by default FirebaseFirestore instance in SubmissionController
         break;
     }
   }
@@ -110,7 +136,11 @@ class StorageIntegrationService {
 
       final payload = submission.toJson();
       payload['answers'] = modifiedAnswers;
-      if (formModel != null) {
+      
+      // Prioritize formName from submission object, fallback to formModel title
+      if (submission.formName != null) {
+        payload['formName'] = submission.formName;
+      } else if (formModel != null) {
         payload['formName'] = formModel.title;
       }
 

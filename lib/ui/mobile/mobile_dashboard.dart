@@ -8,10 +8,10 @@ import '../../services/offline_sync_service.dart';
 import '../../models/form_models.dart';
 import '../auth/login_page.dart';
 import 'mobile_form_filler.dart';
-import 'mobile_history_page.dart';
 import '../widgets/language_selector.dart';
 import '../premium/upgrade_page.dart';
 import '../dashboard/data_dashboard_page.dart';
+import '../../controllers/data_dashboard_controller.dart';
 
 class MobileDashboardPage extends StatefulWidget {
   const MobileDashboardPage({Key? key}) : super(key: key);
@@ -204,7 +204,7 @@ class _MobileDashboardPageState extends State<MobileDashboardPage> {
       final branding = _brandingController.currentBranding.value;
       final themeColor = _brandingController.themeColor;
       
-      String title = _currentIndex == 0 ? 'my_forms'.tr : 'history'.tr;
+      String title = _currentIndex == 0 ? 'my_forms'.tr : 'analytics'.tr;
       if (_currentIndex == 0 && branding?.companyName != null && branding!.companyName!.isNotEmpty) {
         title = branding.companyName!;
       }
@@ -249,14 +249,23 @@ class _MobileDashboardPageState extends State<MobileDashboardPage> {
         index: _currentIndex,
         children: [
           _buildFormsList(),
-          const MobileHistoryPage(),
           Obx(() {
             final user = _authController.currentUser.value;
-            if (user != null && user.isPremium) {
-              return const DataDashboardPage();
-            } else {
-              return const UpgradePage();
-            }
+            if (user == null) return const SizedBox.shrink();
+            
+            // Allow free analytics for Google Sheets, otherwise require premium
+            final dataController = Get.put(DataDashboardController());
+            return Obx(() {
+              if (dataController.isLoading.value && dataController.canAccessAnalytics.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              
+              if (dataController.canAccessAnalytics.value) {
+                return const DataDashboardPage();
+              } else {
+                return const UpgradePage();
+              }
+            });
           }),
         ],
       ),
@@ -272,10 +281,6 @@ class _MobileDashboardPageState extends State<MobileDashboardPage> {
           BottomNavigationBarItem(
             icon: const Icon(Icons.list_alt),
             label: 'my_forms'.tr,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.history),
-            label: 'history'.tr,
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.analytics),

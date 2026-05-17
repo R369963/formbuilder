@@ -55,8 +55,8 @@ class _UpgradePageState extends State<UpgradePage> with SingleTickerProviderStat
     var options = {
       'key': 'rzp_test_1DP5mmOlF5G5ag', // Replace with your actual live/test key
       'amount': 99900, // Amount in paise (999 INR)
-      'name': 'Premium Dashboard',
-      'description': 'Unlock Advanced Data Analytics and Firebase Storage',
+      'name': 'Firebase Analytics Bundle',
+      'description': 'Unlock Advanced Analytics for Firebase Storage',
       'prefill': {
         'contact': '',
         'email': user?.email ?? '',
@@ -177,13 +177,13 @@ class _UpgradePageState extends State<UpgradePage> with SingleTickerProviderStat
                   const Icon(Icons.auto_graph, color: Colors.amber, size: 72),
                   const SizedBox(height: 24),
                   const Text(
-                    'Unlock Powerful Analytics',
+                    'Firebase Analytics Upgrade',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white, height: 1.2),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Upgrade to Premium to visualize your form data with interactive pie charts, bar graphs, and securely store analytics in Firebase.',
+                    'Upgrade to Premium to visualize your Firebase form data with interactive charts. Analytics for Google Sheets remains free.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, color: Colors.blueGrey.shade200, height: 1.5),
                   ),
@@ -227,7 +227,7 @@ class _UpgradePageState extends State<UpgradePage> with SingleTickerProviderStat
                               child: _isProcessing 
                                 ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                                 : const Text(
-                                    'Upgrade Now - ₹999/mo',
+                                    'Upgrade Now - ₹999/year',
                                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                                   ),
                             ),

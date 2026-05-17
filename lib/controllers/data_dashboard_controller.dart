@@ -1,8 +1,12 @@
+import 'package:flutter/material.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/submission_model.dart';
 import '../models/form_models.dart';
+import '../models/storage_config_model.dart';
 import '../controllers/auth_controller.dart';
+import '../services/data_fetch_service.dart';
 
 class ChartData {
   final String label;
@@ -13,17 +17,52 @@ class ChartData {
 class DataDashboardController extends GetxController {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final AuthController _authController = Get.find<AuthController>();
+  final DataFetchService _fetchService = DataFetchService();
 
   final RxList<FormModel> availableForms = <FormModel>[].obs;
   final Rx<FormModel?> selectedForm = Rx<FormModel?>(null);
   final RxList<FormSubmission> formSubmissions = <FormSubmission>[].obs;
+  final RxMap<String, String> chartPreferences = <String, String>{}.obs; // questionId -> 'pie' or 'bar'
 
   final RxBool isLoading = false.obs;
+  final RxBool canAccessAnalytics = true.obs;
 
   @override
   void onInit() {
     super.onInit();
-    _fetchAvailableForms();
+    _initDashboard();
+  }
+
+  Future<void> _initDashboard() async {
+    await checkAccess();
+    if (canAccessAnalytics.value) {
+      _fetchAvailableForms();
+    }
+  }
+
+  Future<void> checkAccess() async {
+    final user = _authController.currentUser.value;
+    if (user == null) return;
+
+    if (user.isPremium) {
+      canAccessAnalytics.value = true;
+      return;
+    }
+
+    try {
+      final configDoc = await _firestore.collection('storage_configs').doc(user.companyId ?? '').get();
+      if (configDoc.exists) {
+        final config = CompanyStorageConfig.fromJson(configDoc.data()!, user.companyId ?? '');
+        if (config.storageType == StorageType.googleSheets) {
+          canAccessAnalytics.value = true;
+          return;
+        }
+      }
+    } catch (e) {
+      print('Error checking analytics access: $e');
+    }
+
+    canAccessAnalytics.value = false;
   }
 
   Future<void> _fetchAvailableForms() async {
@@ -74,20 +113,53 @@ class DataDashboardController extends GetxController {
       final user = _authController.currentUser.value;
       if (user == null) return;
 
-      Query query = _firestore.collection('submissions').where('formId', isEqualTo: formId);
-
-      if (!user.isAdmin) {
-        query = query.where('userId', isEqualTo: user.uid);
-      } else {
-        query = query.where('companyId', isEqualTo: user.companyId);
+      // Check storage config
+      final configDoc = await _firestore.collection('storage_configs').doc(user.companyId ?? '').get();
+      CompanyStorageConfig? config;
+      if (configDoc.exists) {
+        config = CompanyStorageConfig.fromJson(configDoc.data()!, user.companyId ?? '');
       }
 
-      final snapshot = await query.orderBy('createdAt', descending: true).get();
-      formSubmissions.value = snapshot.docs
-          .map((doc) => FormSubmission.fromJson(doc.data() as Map<String, dynamic>))
-          .toList();
+      final FormModel? form = selectedForm.value;
+      if (form == null) return;
+
+      List<FormSubmission> allSubmissions = [];
+
+      // Check form-specific config FIRST
+      if (form.dataStoreConfig.type == DataStoreType.googleSheets && form.dataStoreConfig.endpointUrl != null) {
+        allSubmissions = await _fetchService.fetchFromGoogleSheets(form.dataStoreConfig.endpointUrl!, formId);
+      } 
+      // FALLBACK: Check company storage config (only if configured correctly)
+      else if (config != null && config.storageType == StorageType.googleSheets && config.googleAppsScriptUrl != null && config.googleAppsScriptUrl!.isNotEmpty) {
+        allSubmissions = await _fetchService.fetchFromGoogleSheets(config.googleAppsScriptUrl!, formId);
+      } 
+      // DEFAULT: Fetch from Firestore
+      else {
+        Query query = _firestore.collection('submissions').where('formId', isEqualTo: formId);
+        
+        if (user.isAdmin) {
+          query = query.where('companyId', isEqualTo: user.companyId);
+        } else {
+          query = query.where('userId', isEqualTo: user.uid);
+        }
+
+        final snapshot = await query.orderBy('createdAt', descending: true).get();
+        allSubmissions = snapshot.docs
+            .map((doc) => FormSubmission.fromJson(doc.data() as Map<String, dynamic>))
+            .toList();
+      }
+
+      // Filter by userId if not admin (in case the external source doesn't filter)
+      if (!user.isAdmin) {
+        formSubmissions.value = allSubmissions.where((s) => s.userId == user.uid).toList();
+      } else {
+        formSubmissions.value = allSubmissions;
+      }
+      
     } catch (e) {
       print('Error fetching submissions for form: $e');
+      formSubmissions.clear();
+      AppSnackbar.show('Fetch Error', e.toString(), backgroundColor: Colors.orange.shade100, colorText: Colors.orange.shade900);
     } finally {
       isLoading.value = false;
     }
@@ -99,7 +171,18 @@ class DataDashboardController extends GetxController {
     Map<String, int> counts = {};
 
     for (var sub in formSubmissions) {
-      final answer = sub.answers[questionId];
+      var answer = sub.answers[questionId];
+      
+      // FALLBACK: If not found by ID, try finding by Title (Google Sheets uses Titles as headers)
+      if (answer == null && selectedForm.value != null) {
+        try {
+          final question = selectedForm.value!.sections
+              .expand((s) => s.questions)
+              .firstWhere((q) => q.id == questionId);
+          answer = sub.answers[question.title];
+        } catch (_) {}
+      }
+
       if (answer != null && answer.toString().isNotEmpty) {
         if (type == QuestionType.multipleChoice) {
           List<dynamic> items = [];
@@ -123,5 +206,27 @@ class DataDashboardController extends GetxController {
     }
 
     return counts.entries.map((e) => ChartData(e.key, e.value.toDouble())).toList();
+  }
+
+  void toggleChartType(String questionId) {
+    if (chartPreferences[questionId] == 'bar') {
+      chartPreferences[questionId] = 'pie';
+    } else {
+      chartPreferences[questionId] = 'bar';
+    }
+  }
+
+  String getChartType(String questionId, QuestionType type) {
+    if (chartPreferences.containsKey(questionId)) {
+      return chartPreferences[questionId]!;
+    }
+    
+    // Defaults
+    if (type == QuestionType.multipleChoice || type == QuestionType.dropdown || type == QuestionType.yesNo) {
+      return 'pie';
+    } else if (type == QuestionType.rating) {
+      return 'bar';
+    }
+    return 'bar';
   }
 }

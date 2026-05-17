@@ -5,6 +5,9 @@ import '../../controllers/form_builder_controller.dart';
 import '../../controllers/submission_controller.dart';
 import 'package:intl/intl.dart';
 import 'package:form_builder_admin/utils/app_snackbar.dart';
+import 'package:uuid/uuid.dart';
+import '../../models/submission_model.dart';
+import '../../controllers/auth_controller.dart';
 
 class AppSheetPreview extends StatefulWidget {
   const AppSheetPreview({Key? key}) : super(key: key);
@@ -266,14 +269,36 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
   }
 
   void _saveData(FormModel form) async {
-    // Simulate saving
-    AppSnackbar.show('Saving...', 'Simulating record save.', snackPosition: SnackPosition.BOTTOM);
-    await Future.delayed(const Duration(seconds: 1));
-    AppSnackbar.show('Success', 'Record saved locally and queued for sync.', 
-      snackPosition: SnackPosition.BOTTOM, 
-      backgroundColor: Colors.green, 
-      colorText: Colors.white
+    final SubmissionController subController = Get.find();
+    final AuthController authController = Get.find();
+    
+    final user = authController.currentUser.value;
+    if (user == null) {
+      AppSnackbar.show('Error', 'You must be logged in to save data.', backgroundColor: Colors.red, colorText: Colors.white);
+      return;
+    }
+
+    final submission = FormSubmission(
+      id: const Uuid().v4(),
+      formId: form.id,
+      formName: form.title,
+      userId: user.uid,
+      companyId: user.companyId ?? '',
+      answers: Map<String, dynamic>.from(_answers),
+      createdAt: DateTime.now(),
     );
-    _answers.clear();
+
+    AppSnackbar.show('Saving...', 'Submitting your record...', snackPosition: SnackPosition.BOTTOM);
+    
+    try {
+      await subController.submitForm(submission, manualFormModel: form);
+      setState(() {
+        _answers.clear();
+        // Optional: maybe navigate to the data tab to show it's there
+        _currentIndex = form.sections.length; 
+      });
+    } catch (e) {
+      // Error is already handled by SubmissionController with a snackbar
+    }
   }
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 import '../../controllers/data_dashboard_controller.dart';
+import '../../controllers/auth_controller.dart';
 import '../../models/form_models.dart';
 import 'dart:math';
 
@@ -40,6 +42,8 @@ class DataDashboardPage extends StatelessWidget {
         }
 
         final selectedForm = controller.selectedForm.value;
+        final AuthController authController = Get.find<AuthController>();
+        final bool isAdmin = authController.currentUser.value?.isAdmin ?? false;
 
         return CustomScrollView(
           slivers: [
@@ -49,7 +53,18 @@ class DataDashboardPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Select Form to Analyze', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.grey)),
+                    Row(
+                      children: [
+                        const Text('Select Form to Analyze', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.grey)),
+                        const Spacer(),
+                        if (isAdmin)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(color: Colors.blue.shade900, borderRadius: BorderRadius.circular(4)),
+                            child: const Text('ADMIN: CUMULATIVE DATA', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -106,6 +121,11 @@ class DataDashboardPage extends StatelessWidget {
                         const Text('Question Breakdown', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 16),
                         ..._buildChartsList(selectedForm, controller),
+
+                        const SizedBox(height: 32),
+                        const Text('Individual Submissions', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 16),
+                        _buildSubmissionsTable(controller),
                       ]
                     ]
                   ],
@@ -115,6 +135,42 @@ class DataDashboardPage extends StatelessWidget {
           ],
         );
       }),
+    );
+  }
+
+  Widget _buildSubmissionsTable(DataDashboardController controller) {
+    if (controller.formSubmissions.isEmpty) {
+      return const Center(child: Text('No submissions found.'));
+    }
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 12, offset: const Offset(0, 4))],
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          headingRowColor: WidgetStateProperty.all(Colors.blue.shade50),
+          columns: const [
+            DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('User ID', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('Answers Preview', style: TextStyle(fontWeight: FontWeight.bold))),
+          ],
+          rows: controller.formSubmissions.map((sub) {
+            final dateStr = DateFormat('yyyy-MM-dd HH:mm').format(sub.createdAt);
+            final answersStr = sub.answers.entries.take(3).map((e) => '${e.key}: ${e.value}').join(', ');
+            
+            return DataRow(cells: [
+              DataCell(Text(dateStr)),
+              DataCell(Text(sub.userId.substring(0, min(sub.userId.length, 8)) + '...')),
+              DataCell(Text(answersStr, overflow: TextOverflow.ellipsis)),
+            ]);
+          }).toList(),
+        ),
+      ),
     );
   }
 
@@ -156,15 +212,13 @@ class DataDashboardPage extends StatelessWidget {
         final data = controller.getChartDataForQuestion(question.id, question.type);
         if (data.isEmpty) continue;
 
+        final chartType = controller.getChartType(question.id, question.type);
         Widget chartWidget;
 
-        if (question.type == QuestionType.multipleChoice || question.type == QuestionType.dropdown || question.type == QuestionType.yesNo) {
+        if (chartType == 'pie') {
           chartWidget = _buildPieChart(data, random);
-        } else if (question.type == QuestionType.rating) {
-          chartWidget = _buildBarChart(data);
         } else {
-          // Skip complex types for now, or just show list of responses
-          continue;
+          chartWidget = _buildBarChart(data);
         }
 
         charts.add(
@@ -179,7 +233,17 @@ class DataDashboardPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(question.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: Text(question.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                    IconButton(
+                      icon: Icon(chartType == 'pie' ? Icons.bar_chart : Icons.pie_chart_outline, size: 20, color: Colors.blue),
+                      tooltip: 'Switch to ${chartType == 'pie' ? 'Bar' : 'Pie'} Chart',
+                      onPressed: () => controller.toggleChartType(question.id),
+                    )
+                  ],
+                ),
                 const SizedBox(height: 24),
                 SizedBox(height: 250, child: chartWidget),
               ],

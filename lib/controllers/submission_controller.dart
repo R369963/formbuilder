@@ -76,7 +76,7 @@ class SubmissionController extends GetxController {
     return null;
   }
 
-  Future<void> submitForm(FormSubmission submission) async {
+  Future<void> submitForm(FormSubmission submission, {FormModel? manualFormModel}) async {
     if (isOnline.value) {
       try {
         final AuthController authController = Get.find<AuthController>();
@@ -87,22 +87,52 @@ class SubmissionController extends GetxController {
           config = await _fetchStorageConfig(companyId);
         }
 
-        final isPremium = authController.currentUser.value?.isPremium ?? false;
+        final formModel = manualFormModel ?? await _getFormModel(submission.formId);
+        final bool isPremium = authController.currentUser.value?.isPremium ?? false;
 
-        if (config != null && config.storageType != StorageType.defaultFirebase) {
-          final formModel = await _getFormModel(submission.formId);
-          await _integrationService.submitData(submission, config, formModel: formModel);
+        // PRIORITIZE: Form-specific config
+        if (formModel != null && formModel.dataStoreConfig.type != DataStoreType.firebase) {
+          await _integrationService.submitData(submission, config ?? CompanyStorageConfig(companyId: companyId ?? ''), formModel: formModel, formConfig: formModel.dataStoreConfig);
           
+          // Still save to Firebase if premium for cumulative analytics
           if (isPremium) {
             await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
           }
-        } else {
+        } 
+        // FALLBACK: Company-wide config (only if configured correctly)
+        else if (config != null && config.storageType != StorageType.defaultFirebase) {
+          bool isConfigValid = true;
+          if (config.storageType == StorageType.googleSheets && (config.googleAppsScriptUrl == null || config.googleAppsScriptUrl!.isEmpty)) {
+            isConfigValid = false;
+          }
+          // Note: Add similar checks for Supabase/CustomFirebase if necessary
+
+          if (isConfigValid) {
+            await _integrationService.submitData(submission, config, formModel: formModel);
+            if (isPremium) {
+              await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+            }
+          } else {
+            // Config exists but is invalid/incomplete, fallback to default Firebase
+            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+          }
+        } 
+        // DEFAULT: Only Firebase
+        else {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
 
         submission.synced = true;
         await _syncService.addToHistory(submission);
-        AppSnackbar.show('Success', 'Form submitted successfully!', snackPosition: SnackPosition.BOTTOM);
+        
+        String destination = "Database";
+        if (formModel != null && formModel.dataStoreConfig.type == DataStoreType.googleSheets) {
+          destination = "Google Sheets";
+        } else if (config != null && config.storageType == StorageType.googleSheets && (config.googleAppsScriptUrl != null && config.googleAppsScriptUrl!.isNotEmpty)) {
+          destination = "Google Sheets";
+        }
+        
+        AppSnackbar.show('Success', 'Form submitted successfully to $destination!', snackPosition: SnackPosition.BOTTOM);
       } catch (e) {
         submission.synced = false;
         await _syncService.saveSubmission(submission);
@@ -151,16 +181,36 @@ class SubmissionController extends GetxController {
 
     for (var submission in pendingSubmissions.toList()) {
       try {
+        final formModel = await _getFormModel(submission.formId);
         final isPremium = authController.currentUser.value?.isPremium ?? false;
 
-        if (config != null && config.storageType != StorageType.defaultFirebase) {
-          final formModel = await _getFormModel(submission.formId);
-          await _integrationService.submitData(submission, config, formModel: formModel);
+        // PRIORITIZE: Form-specific config
+        if (formModel != null && formModel.dataStoreConfig.type != DataStoreType.firebase) {
+          await _integrationService.submitData(submission, config ?? CompanyStorageConfig(companyId: companyId ?? ''), formModel: formModel, formConfig: formModel.dataStoreConfig);
           
           if (isPremium) {
             await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
           }
-        } else {
+        } 
+        // FALLBACK: Company-wide config (only if configured correctly)
+        else if (config != null && config.storageType != StorageType.defaultFirebase) {
+          bool isConfigValid = true;
+          if (config.storageType == StorageType.googleSheets && (config.googleAppsScriptUrl == null || config.googleAppsScriptUrl!.isEmpty)) {
+            isConfigValid = false;
+          }
+
+          if (isConfigValid) {
+            await _integrationService.submitData(submission, config, formModel: formModel);
+            if (isPremium) {
+              await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+            }
+          } else {
+            // Config exists but is invalid/incomplete, fallback to default Firebase
+            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
+          }
+        } 
+        // DEFAULT: Only Firebase
+        else {
           await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         }
         
