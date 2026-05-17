@@ -12,16 +12,34 @@ class DataDashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Inject the controller
     final controller = Get.put(DataDashboardController());
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Analytics Dashboard', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.blue.shade900,
-        elevation: 1,
+        title: Text(
+          'Analytics Dashboard',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
+            letterSpacing: -0.5,
+            color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+          ),
+        ),
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            color: isDark ? Colors.yellow.shade400 : Colors.indigo.shade600,
+            onPressed: () {
+              Get.changeThemeMode(isDark ? ThemeMode.light : ThemeMode.dark);
+            },
+          ),
+          const SizedBox(width: 12),
+        ],
       ),
       body: Obx(() {
         if (controller.isLoading.value && controller.availableForms.isEmpty) {
@@ -33,9 +51,9 @@ class DataDashboardPage extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.bar_chart, size: 80, color: Colors.grey.shade300),
+                Icon(Icons.bar_chart_rounded, size: 88, color: isDark ? const Color(0xFF475569) : Colors.grey.shade300),
                 const SizedBox(height: 16),
-                Text('No data available', style: TextStyle(color: Colors.grey.shade500, fontSize: 18)),
+                Text('No data available', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade500, fontSize: 18, fontWeight: FontWeight.bold)),
               ],
             ),
           );
@@ -49,41 +67,48 @@ class DataDashboardPage extends StatelessWidget {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.all(32.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Text('Select Form to Analyze', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.grey)),
+                        Text(
+                          'Select Form to Analyze',
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                        ),
                         const Spacer(),
                         if (isAdmin)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(color: Colors.blue.shade900, borderRadius: BorderRadius.circular(4)),
-                            child: const Text('ADMIN: CUMULATIVE DATA', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.indigoAccent : Colors.indigo.shade900,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text('ADMIN: CUMULATIVE DATA', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade300),
+                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<FormModel>(
                           isExpanded: true,
-                          value: null, // Keep value null to avoid Flutter's Dropdown assertion error
-                          hint: Text(selectedForm?.title ?? 'Select Form', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
+                          value: null,
+                          dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                          hint: Text(selectedForm?.title ?? 'Select Form', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : Colors.black87)),
                           items: controller.availableForms
-                              .where((form) => form.id != selectedForm?.id) // Exclude the already selected form!
+                              .where((form) => form.id != selectedForm?.id)
                               .map((form) {
                             return DropdownMenuItem(
                               value: form,
-                              child: Text(form.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              child: Text(form.title, style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
                             );
                           }).toList(),
                           onChanged: (form) {
@@ -92,43 +117,52 @@ class DataDashboardPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 32),
                     
                     if (selectedForm != null) ...[
-                      // Summary Cards
                       Row(
                         children: [
-                          Expanded(child: _buildSummaryCard('Total Submissions', controller.formSubmissions.length.toString(), Icons.assignment)),
-                          const SizedBox(width: 16),
-                          Expanded(child: _buildSummaryCard('Questions', selectedForm.sections.fold(0, (sum, sec) => sum + sec.questions.length).toString(), Icons.question_answer)),
+                          Expanded(child: _buildSummaryCard(context, 'Total Submissions', controller.formSubmissions.length.toString(), Icons.assignment_turned_in_rounded)),
+                          const SizedBox(width: 24),
+                          Expanded(child: _buildSummaryCard(context, 'Questions', selectedForm.sections.fold(0, (sum, sec) => sum + sec.questions.length).toString(), Icons.question_answer_rounded)),
                         ],
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 40),
                       
                       if (controller.isLoading.value) 
                         const Center(child: CircularProgressIndicator())
                       else if (controller.formSubmissions.isEmpty)
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(32),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                          child: const Column(
+                          padding: const EdgeInsets.all(40),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
+                          ),
+                          child: Column(
                             children: [
-                              Icon(Icons.inbox, size: 48, color: Colors.grey),
-                              SizedBox(height: 16),
-                              Text('No submissions yet for this form', style: TextStyle(color: Colors.grey, fontSize: 16)),
+                              Icon(Icons.inbox_outlined, size: 56, color: isDark ? Colors.grey.shade600 : Colors.grey),
+                              const SizedBox(height: 16),
+                              Text('No submissions yet for this form', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey, fontSize: 16, fontWeight: FontWeight.bold)),
                             ],
                           ),
                         )
                       else ...[
-                        const Text('Question Breakdown', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 16),
-                        ..._buildChartsList(selectedForm, controller),
+                        Text(
+                          'Question Breakdown',
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B), letterSpacing: -0.5),
+                        ),
+                        const SizedBox(height: 20),
+                        ..._buildChartsList(context, selectedForm, controller),
 
-                        const SizedBox(height: 32),
-                        const Text('Individual Submissions', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 16),
-                        _buildSubmissionsTable(controller),
+                        const SizedBox(height: 40),
+                        Text(
+                          'Individual Submissions',
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B), letterSpacing: -0.5),
+                        ),
+                        const SizedBox(height: 20),
+                        _buildSubmissionsTable(context, controller),
                       ]
                     ]
                   ],
@@ -141,7 +175,8 @@ class DataDashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSubmissionsTable(DataDashboardController controller) {
+  Widget _buildSubmissionsTable(BuildContext context, DataDashboardController controller) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (controller.formSubmissions.isEmpty) {
       return const Center(child: Text('No submissions found.'));
     }
@@ -149,27 +184,37 @@ class DataDashboardPage extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 12, offset: const Offset(0, 4))],
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black.withOpacity(0.15) : Colors.indigo.shade900.withOpacity(0.02),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
+      clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          headingRowColor: WidgetStateProperty.all(Colors.blue.shade50),
-          columns: const [
-            DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('User ID', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('Answers Preview', style: TextStyle(fontWeight: FontWeight.bold))),
+          headingRowColor: MaterialStateProperty.all(isDark ? const Color(0xFF334155).withOpacity(0.5) : Colors.indigo.shade50.withOpacity(0.5)),
+          horizontalMargin: 24,
+          columnSpacing: 32,
+          columns: [
+            DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
+            DataColumn(label: Text('User ID', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
+            DataColumn(label: Text('Answers Preview', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
           ],
           rows: controller.formSubmissions.map((sub) {
             final dateStr = DateFormat('yyyy-MM-dd HH:mm').format(sub.createdAt);
             final answersStr = sub.answers.entries.take(3).map((e) => '${e.key}: ${e.value}').join(', ');
             
             return DataRow(cells: [
-              DataCell(Text(dateStr)),
-              DataCell(Text(sub.userId.substring(0, min(sub.userId.length, 8)) + '...')),
-              DataCell(Text(answersStr, overflow: TextOverflow.ellipsis)),
+              DataCell(Text(dateStr, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
+              DataCell(Text(sub.userId.substring(0, min(sub.userId.length, 8)) + '...', style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
+              DataCell(Text(answersStr, overflow: TextOverflow.ellipsis, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
             ]);
           }).toList(),
         ),
@@ -177,13 +222,22 @@ class DataDashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryCard(String title, String value, IconData icon) {
+  Widget _buildSummaryCard(BuildContext context, String title, String value, IconData icon) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10, offset: const Offset(0, 4))],
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black.withOpacity(0.1) : Colors.indigo.shade900.withOpacity(0.02),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,22 +245,41 @@ class DataDashboardPage extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
-                child: Icon(icon, color: Colors.blue.shade700, size: 20),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF312E81) : const Color(0xFFEEF2FF),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: isDark ? Colors.indigoAccent : Colors.indigo.shade600, size: 24),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 20),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+              letterSpacing: -1,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(title, style: TextStyle(fontSize: 14, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  List<Widget> _buildChartsList(FormModel form, DataDashboardController controller) {
+  List<Widget> _buildChartsList(BuildContext context, FormModel form, DataDashboardController controller) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     List<Widget> charts = [];
     final Random random = Random();
 
@@ -219,19 +292,26 @@ class DataDashboardPage extends StatelessWidget {
         Widget chartWidget;
 
         if (chartType == 'pie') {
-          chartWidget = _buildPieChart(data, random);
+          chartWidget = _buildPieChart(context, data, random);
         } else {
-          chartWidget = _buildBarChart(data);
+          chartWidget = _buildBarChart(context, data);
         }
 
         charts.add(
           Container(
-            margin: const EdgeInsets.only(bottom: 24),
-            padding: const EdgeInsets.all(24),
+            margin: const EdgeInsets.only(bottom: 32),
+            padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 12, offset: const Offset(0, 4))],
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark ? Colors.black.withOpacity(0.1) : Colors.indigo.shade900.withOpacity(0.02),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,9 +319,18 @@ class DataDashboardPage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(question.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                    Expanded(
+                      child: Text(
+                        question.title,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                        ),
+                      ),
+                    ),
                     IconButton(
-                      icon: Icon(chartType == 'pie' ? Icons.bar_chart : Icons.pie_chart_outline, size: 20, color: Colors.blue),
+                      icon: Icon(chartType == 'pie' ? Icons.bar_chart_rounded : Icons.pie_chart_outline_rounded, size: 22, color: isDark ? Colors.indigoAccent : Colors.indigo.shade600),
                       tooltip: 'Switch to ${chartType == 'pie' ? 'Bar' : 'Pie'} Chart',
                       onPressed: () => controller.toggleChartType(question.id),
                     )
@@ -257,20 +346,32 @@ class DataDashboardPage extends StatelessWidget {
     }
 
     if (charts.isEmpty) {
-      charts.add(const Center(child: Text('No chartable data found.')));
+      charts.add(
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32.0),
+            child: Text(
+              'No chartable data found.',
+              style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+      );
     }
 
     return charts;
   }
 
-  Widget _buildPieChart(List<ChartData> data, Random random) {
+  Widget _buildPieChart(BuildContext context, List<ChartData> data, Random random) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Row(
       children: [
         Expanded(
           flex: 2,
           child: PieChart(
             PieChartData(
-              sectionsSpace: 2,
+              sectionsSpace: 3,
               centerSpaceRadius: 40,
               sections: data.map((e) {
                 final color = Colors.primaries[data.indexOf(e) % Colors.primaries.length];
@@ -287,29 +388,45 @@ class DataDashboardPage extends StatelessWidget {
         ),
         Expanded(
           flex: 1,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: data.map((e) {
-              final color = Colors.primaries[data.indexOf(e) % Colors.primaries.length];
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0),
-                child: Row(
-                  children: [
-                    Container(width: 12, height: 12, color: color),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(e.label, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
-                  ],
-                ),
-              );
-            }).toList(),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: data.map((e) {
+                final color = Colors.primaries[data.indexOf(e) % Colors.primaries.length];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          e.label,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.grey.shade300 : Colors.black87),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         )
       ],
     );
   }
 
-  Widget _buildBarChart(List<ChartData> data) {
+  Widget _buildBarChart(BuildContext context, List<ChartData> data) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     double maxY = 0;
     for (var d in data) {
       if (d.value > maxY) maxY = d.value;
@@ -331,7 +448,10 @@ class DataDashboardPage extends StatelessWidget {
                   if (label.length > 8) label = '${label.substring(0, 8)}..';
                   return Padding(
                     padding: const EdgeInsets.only(top: 8.0),
-                    child: Text(label, style: const TextStyle(fontSize: 10)),
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                    ),
                   );
                 }
                 return const SizedBox.shrink();
@@ -342,17 +462,20 @@ class DataDashboardPage extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 28,
-              getTitlesWidget: (value, meta) => Text(value.toInt().toString(), style: const TextStyle(fontSize: 10)),
+              getTitlesWidget: (value, meta) => Text(
+                value.toInt().toString(),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+              ),
             ),
           ),
-          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
           horizontalInterval: 1,
-          getDrawingHorizontalLine: (value) => FlLine(color: Colors.grey.shade200, strokeWidth: 1),
+          getDrawingHorizontalLine: (value) => FlLine(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         barGroups: data.asMap().entries.map((e) {
@@ -361,9 +484,9 @@ class DataDashboardPage extends StatelessWidget {
             barRods: [
               BarChartRodData(
                 toY: e.value.value,
-                color: Colors.blue.shade400,
-                width: 16,
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(4), topRight: Radius.circular(4)),
+                color: isDark ? Colors.indigoAccent : Colors.indigo.shade500,
+                width: 18,
+                borderRadius: const BorderRadius.only(topLeft: Radius.circular(6), topRight: Radius.circular(6)),
               )
             ],
           );

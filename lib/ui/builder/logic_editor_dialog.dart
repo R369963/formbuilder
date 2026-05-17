@@ -17,8 +17,11 @@ class _LogicEditorDialogState extends State<LogicEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         width: 800,
         height: 600,
@@ -29,12 +32,25 @@ class _LogicEditorDialogState extends State<LogicEditorDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Logic Rules Builder', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                CloseButton(onPressed: () => Navigator.pop(context)),
+                Text(
+                  'Logic Rules Builder',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.close, color: isDark ? const Color(0xFF94A3B8) : Colors.grey),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ],
             ),
-            const SizedBox(height: 16),
-            const Text('Add rules to change the flow of your form or calculate scores based on answers.', style: TextStyle(color: Colors.grey)),
+            const SizedBox(height: 8),
+            Text(
+              'Add rules to change the flow of your form or calculate scores based on answers.',
+              style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : Colors.grey),
+            ),
             const SizedBox(height: 24),
             Expanded(
               child: Obx(() {
@@ -49,10 +65,38 @@ class _LogicEditorDialogState extends State<LogicEditorDialog> {
                   }
                 }
 
-                if (question == null) return const Center(child: Text('Question not found'));
+                if (question == null) {
+                  return Center(
+                    child: Text(
+                      'Question not found',
+                      style: TextStyle(color: isDark ? const Color(0xFF64748B) : Colors.grey),
+                    ),
+                  );
+                }
 
                 if (question.logicRules.isEmpty) {
-                  return const Center(child: Text('No logic rules applied yet.', style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic)));
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.alt_route_rounded, size: 56, color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No logic rules applied yet.',
+                          style: TextStyle(
+                            color: isDark ? const Color(0xFF64748B) : Colors.grey,
+                            fontStyle: FontStyle.italic,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Tap "Add Logic Rule" below to get started.',
+                          style: TextStyle(color: isDark ? const Color(0xFF475569) : Colors.grey.shade400, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  );
                 }
 
                 return ListView.separated(
@@ -64,6 +108,7 @@ class _LogicEditorDialogState extends State<LogicEditorDialog> {
                       questionId: widget.questionId,
                       form: form,
                       controller: controller,
+                      isDark: isDark,
                     );
                   },
                 );
@@ -83,9 +128,12 @@ class _LogicEditorDialogState extends State<LogicEditorDialog> {
                 controller.addLogicRule(widget.questionId, newRule);
               },
               icon: const Icon(Icons.add),
-              label: const Text('Add Logic Rule'),
+              label: const Text('Add Logic Rule', style: TextStyle(fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
+                backgroundColor: isDark ? Colors.indigo.shade700 : Colors.indigo,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
           ],
@@ -100,21 +148,28 @@ class _LogicRuleCard extends StatelessWidget {
   final String questionId;
   final FormModel form;
   final FormBuilderController controller;
+  final bool isDark;
 
   const _LogicRuleCard({
     required this.rule,
     required this.questionId,
     required this.form,
     required this.controller,
+    required this.isDark,
   });
 
   List<DropdownMenuItem<String>> _getTargetOptions() {
     List<DropdownMenuItem<String>> options = [];
     if (rule.action == LogicAction.jumpToSection) {
       for (int i = 0; i < form.sections.length; i++) {
-        options.add(DropdownMenuItem(value: form.sections[i].id, child: Text('Section ${i + 1}: ${form.sections[i].title}')));
+        options.add(DropdownMenuItem(
+          value: form.sections[i].id,
+          child: Text('Section ${i + 1}: ${form.sections[i].title}'),
+        ));
       }
-    } else if (rule.action == LogicAction.jumpToQuestion || rule.action == LogicAction.showQuestion || rule.action == LogicAction.hideQuestion) {
+    } else if (rule.action == LogicAction.jumpToQuestion ||
+        rule.action == LogicAction.showQuestion ||
+        rule.action == LogicAction.hideQuestion) {
       for (var section in form.sections) {
         for (var q in section.questions) {
           if (q.id != questionId) {
@@ -131,26 +186,47 @@ class _LogicRuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     bool requiresTargetId = rule.action != LogicAction.addScore;
     bool requiresScore = rule.action == LogicAction.addScore;
-    
-    // Ensure the current actionTargetId exists in the list of options, if not default to the first one or null
+
     List<DropdownMenuItem<String>> targetOptions = _getTargetOptions();
     String? validTargetId = rule.actionTargetId;
     if (requiresTargetId && targetOptions.isNotEmpty) {
       if (!targetOptions.any((opt) => opt.value == validTargetId)) {
         validTargetId = targetOptions.first.value;
-        // Schedule microtask to update the rule with valid target to prevent dropdown errors
-        Future.microtask(() => controller.updateLogicRule(questionId, rule.copyWith(actionTargetId: validTargetId ?? '')));
+        Future.microtask(() =>
+            controller.updateLogicRule(questionId, rule.copyWith(actionTargetId: validTargetId ?? '')));
       }
     } else {
       validTargetId = null;
     }
 
+    final Color cardBg = isDark ? const Color(0xFF0F172A) : Colors.blue.shade50;
+    final Color cardBorder = isDark ? Colors.indigoAccent.withOpacity(0.4) : Colors.blue.shade200;
+    final Color labelColor = isDark ? Colors.white : Colors.black87;
+
+    final InputDecoration dropdownDeco = InputDecoration(
+      isDense: true,
+      border: OutlineInputBorder(
+        borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.indigoAccent, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      filled: isDark,
+      fillColor: isDark ? const Color(0xFF1E293B) : null,
+    );
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.blue.shade200),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,7 +234,22 @@ class _LogicRuleCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('IF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E3A5F) : Colors.blue.shade100,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'IF',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    color: isDark ? Colors.indigoAccent : Colors.blue.shade800,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ),
               IconButton(
                 icon: const Icon(Icons.delete, color: Colors.red),
                 onPressed: () => controller.removeLogicRule(questionId, rule.id),
@@ -166,16 +257,23 @@ class _LogicRuleCard extends StatelessWidget {
               )
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Row(
             children: [
-              const Text('Answer ', style: TextStyle(fontSize: 16)),
+              Text('Answer ', style: TextStyle(fontSize: 16, color: labelColor)),
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<LogicCondition>(
                   value: rule.condition,
-                  decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-                  items: LogicCondition.values.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(),
+                  decoration: dropdownDeco,
+                  dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  style: TextStyle(color: labelColor, fontSize: 14),
+                  items: LogicCondition.values
+                      .map((c) => DropdownMenuItem(
+                            value: c,
+                            child: Text(c.name, style: TextStyle(color: labelColor)),
+                          ))
+                      .toList(),
                   onChanged: (val) {
                     if (val != null) controller.updateLogicRule(questionId, rule.copyWith(condition: val));
                   },
@@ -185,23 +283,47 @@ class _LogicRuleCard extends StatelessWidget {
               Expanded(
                 child: TextFormField(
                   initialValue: rule.targetValue,
-                  decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: 'Value'),
-                  onChanged: (val) => controller.updateLogicRule(questionId, rule.copyWith(targetValue: val)),
+                  style: TextStyle(color: labelColor),
+                  decoration: dropdownDeco.copyWith(hintText: 'Value', hintStyle: TextStyle(color: isDark ? const Color(0xFF475569) : Colors.grey.shade400)),
+                  onChanged: (val) =>
+                      controller.updateLogicRule(questionId, rule.copyWith(targetValue: val)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          const Text('THEN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1A2D1A) : Colors.green.shade50,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'THEN',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 14,
+                color: isDark ? Colors.greenAccent : Colors.green.shade800,
+                letterSpacing: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 flex: 2,
                 child: DropdownButtonFormField<LogicAction>(
                   value: rule.action,
-                  decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-                  items: LogicAction.values.map((a) => DropdownMenuItem(value: a, child: Text(a.name))).toList(),
+                  decoration: dropdownDeco,
+                  dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  style: TextStyle(color: labelColor, fontSize: 14),
+                  items: LogicAction.values
+                      .map((a) => DropdownMenuItem(
+                            value: a,
+                            child: Text(a.name, style: TextStyle(color: labelColor)),
+                          ))
+                      .toList(),
                   onChanged: (val) {
                     if (val != null) controller.updateLogicRule(questionId, rule.copyWith(action: val));
                   },
@@ -213,7 +335,9 @@ class _LogicRuleCard extends StatelessWidget {
                   flex: 3,
                   child: DropdownButtonFormField<String>(
                     value: validTargetId,
-                    decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+                    decoration: dropdownDeco,
+                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    style: TextStyle(color: labelColor, fontSize: 14),
                     items: targetOptions,
                     onChanged: (val) {
                       if (val != null) controller.updateLogicRule(questionId, rule.copyWith(actionTargetId: val));
@@ -223,9 +347,15 @@ class _LogicRuleCard extends StatelessWidget {
               ],
               if (requiresTargetId && targetOptions.isEmpty) ...[
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   flex: 3,
-                  child: Text('No valid targets available.', style: TextStyle(color: Colors.red, fontStyle: FontStyle.italic)),
+                  child: Text(
+                    'No valid targets available.',
+                    style: TextStyle(
+                      color: isDark ? Colors.redAccent : Colors.red,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
                 ),
               ],
               if (requiresScore) ...[
@@ -235,9 +365,11 @@ class _LogicRuleCard extends StatelessWidget {
                   child: TextFormField(
                     initialValue: rule.scoreValue?.toString() ?? '',
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: 'Score to add'),
+                    style: TextStyle(color: labelColor),
+                    decoration: dropdownDeco.copyWith(hintText: 'Score to add', hintStyle: TextStyle(color: isDark ? const Color(0xFF475569) : Colors.grey.shade400)),
                     onChanged: (val) {
-                      controller.updateLogicRule(questionId, rule.copyWith(scoreValue: int.tryParse(val)));
+                      controller.updateLogicRule(
+                          questionId, rule.copyWith(scoreValue: int.tryParse(val)));
                     },
                   ),
                 ),

@@ -10,15 +10,23 @@ class PropertiesPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final FormBuilderController controller = Get.find();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Obx(() {
       final selectedId = controller.selectedElementId.value;
       if (selectedId == null) {
         return Container(
           width: 300,
-          color: Colors.white,
-          child: const Center(
-            child: Text('Select an element to edit properties', style: TextStyle(color: Colors.grey)),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Select an element to edit properties',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: isDark ? const Color(0xFF64748B) : Colors.grey),
+              ),
+            ),
           ),
         );
       }
@@ -35,28 +43,49 @@ class PropertiesPanel extends StatelessWidget {
       }
 
       if (selectedQuestion == null) {
-        return Container(width: 300, color: Colors.white);
+        return Container(
+          width: 300,
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        );
       }
 
       final String currentLang = controller.currentEditingLanguage.value;
       final String defaultLang = controller.form.value.defaultLanguage;
       final bool isTranslating = currentLang != defaultLang;
 
+      final Color labelColor = isDark ? const Color(0xFF94A3B8) : Colors.black87;
+      final Color inputTextColor = isDark ? Colors.white : Colors.black87;
+      final InputBorder inputBorder = OutlineInputBorder(
+        borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+      );
+      final InputBorder focusedBorder = OutlineInputBorder(
+        borderSide: const BorderSide(color: Colors.indigoAccent, width: 2),
+        borderRadius: BorderRadius.circular(8),
+      );
+
       return Container(
         width: 300,
-        color: Colors.white,
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              color: Colors.blue.shade50,
+              color: isDark ? const Color(0xFF0F172A) : Colors.blue.shade50,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Properties', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(
+                    'Properties',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                    ),
+                  ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: Icon(Icons.close, size: 20, color: isDark ? const Color(0xFF94A3B8) : Colors.grey),
                     onPressed: () => controller.selectElement(null),
                   )
                 ],
@@ -68,55 +97,73 @@ class PropertiesPanel extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Text('Question Title', style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text('Question Title', style: TextStyle(fontWeight: FontWeight.bold, color: labelColor)),
                       if (isTranslating)
-                        _buildLangBadge(currentLang),
+                        _buildLangBadge(currentLang, isDark),
                     ],
                   ),
                   const SizedBox(height: 8),
                   TextFormField(
                     key: ValueKey('title_${selectedId}_$currentLang'),
-                    initialValue: isTranslating 
-                        ? (selectedQuestion.titleTranslations[currentLang] ?? '') 
+                    initialValue: isTranslating
+                        ? (selectedQuestion.titleTranslations[currentLang] ?? '')
                         : selectedQuestion.title,
                     onChanged: (val) => controller.updateQuestionProperty(selectedId, 'title', val),
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    style: TextStyle(color: inputTextColor),
+                    decoration: InputDecoration(
+                      border: inputBorder,
+                      enabledBorder: inputBorder,
+                      focusedBorder: focusedBorder,
+                      filled: isDark,
+                      fillColor: isDark ? const Color(0xFF0F172A) : null,
+                    ),
                     maxLines: 2,
                   ),
                   const SizedBox(height: 16),
 
                   Row(
                     children: [
-                      const Text('Description', style: TextStyle(fontWeight: FontWeight.bold)),
+                      Text('Description', style: TextStyle(fontWeight: FontWeight.bold, color: labelColor)),
                       if (isTranslating)
-                        _buildLangBadge(currentLang),
+                        _buildLangBadge(currentLang, isDark),
                     ],
                   ),
                   const SizedBox(height: 8),
                   TextFormField(
                     key: ValueKey('desc_${selectedId}_$currentLang'),
-                    initialValue: isTranslating 
-                        ? (selectedQuestion.descriptionTranslations[currentLang] ?? '') 
+                    initialValue: isTranslating
+                        ? (selectedQuestion.descriptionTranslations[currentLang] ?? '')
                         : selectedQuestion.description,
                     onChanged: (val) => controller.updateQuestionProperty(selectedId, 'description', val),
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    style: TextStyle(color: inputTextColor),
+                    decoration: InputDecoration(
+                      border: inputBorder,
+                      enabledBorder: inputBorder,
+                      focusedBorder: focusedBorder,
+                      filled: isDark,
+                      fillColor: isDark ? const Color(0xFF0F172A) : null,
+                    ),
                     maxLines: 3,
                   ),
                   const SizedBox(height: 16),
 
                   SwitchListTile(
-                    title: const Text('Required Field', style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text('Required Field', style: TextStyle(fontWeight: FontWeight.bold, color: labelColor)),
                     value: selectedQuestion.isRequired,
                     onChanged: (val) => controller.updateQuestionProperty(selectedId, 'isRequired', val),
                     contentPadding: EdgeInsets.zero,
+                    activeColor: Colors.indigoAccent,
                   ),
 
                   // Options for choice types
-                  if (selectedQuestion.type == QuestionType.multipleChoice || 
+                  if (selectedQuestion.type == QuestionType.multipleChoice ||
                       selectedQuestion.type == QuestionType.dropdown ||
                       selectedQuestion.type == QuestionType.matrix) ...[
                     const SizedBox(height: 16),
-                    Text(selectedQuestion.type == QuestionType.matrix ? 'Columns / Scale Options' : 'Options', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(
+                      selectedQuestion.type == QuestionType.matrix ? 'Columns / Scale Options' : 'Options',
+                      style: TextStyle(fontWeight: FontWeight.bold, color: labelColor),
+                    ),
                     const SizedBox(height: 8),
                     ...selectedQuestion.options.map((opt) => Padding(
                       padding: const EdgeInsets.only(bottom: 8.0),
@@ -125,13 +172,18 @@ class PropertiesPanel extends StatelessWidget {
                           Expanded(
                             child: TextFormField(
                               key: ValueKey('opt_${opt.id}_$currentLang'),
-                              initialValue: isTranslating 
-                                  ? (opt.labelTranslations[currentLang] ?? '') 
+                              initialValue: isTranslating
+                                  ? (opt.labelTranslations[currentLang] ?? '')
                                   : opt.label,
                               onChanged: (val) => controller.updateOption(selectedId, opt.id, val),
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
+                              style: TextStyle(color: inputTextColor),
+                              decoration: InputDecoration(
+                                border: inputBorder,
+                                enabledBorder: inputBorder,
+                                focusedBorder: focusedBorder,
                                 isDense: true,
+                                filled: isDark,
+                                fillColor: isDark ? const Color(0xFF0F172A) : null,
                               ),
                             ),
                           ),
@@ -144,14 +196,14 @@ class PropertiesPanel extends StatelessWidget {
                     )).toList(),
                     TextButton.icon(
                       onPressed: () => controller.addOption(selectedId),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Option'),
+                      icon: const Icon(Icons.add, color: Colors.indigoAccent),
+                      label: Text('Add Option', style: TextStyle(color: isDark ? Colors.indigoAccent : Colors.indigo)),
                     )
                   ],
 
                   if (selectedQuestion.type == QuestionType.matrix) ...[
                     const SizedBox(height: 16),
-                    const Text('Rows', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text('Rows', style: TextStyle(fontWeight: FontWeight.bold, color: labelColor)),
                     const SizedBox(height: 8),
                     ...selectedQuestion.matrixRows.map((rowOpt) => Padding(
                       padding: const EdgeInsets.only(bottom: 8.0),
@@ -160,13 +212,18 @@ class PropertiesPanel extends StatelessWidget {
                           Expanded(
                             child: TextFormField(
                               key: ValueKey('row_${rowOpt.id}_$currentLang'),
-                              initialValue: isTranslating 
-                                  ? (rowOpt.labelTranslations[currentLang] ?? '') 
+                              initialValue: isTranslating
+                                  ? (rowOpt.labelTranslations[currentLang] ?? '')
                                   : rowOpt.label,
                               onChanged: (val) => controller.updateMatrixRow(selectedId, rowOpt.id, val),
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
+                              style: TextStyle(color: inputTextColor),
+                              decoration: InputDecoration(
+                                border: inputBorder,
+                                enabledBorder: inputBorder,
+                                focusedBorder: focusedBorder,
                                 isDense: true,
+                                filled: isDark,
+                                fillColor: isDark ? const Color(0xFF0F172A) : null,
                               ),
                             ),
                           ),
@@ -179,14 +236,14 @@ class PropertiesPanel extends StatelessWidget {
                     )).toList(),
                     TextButton.icon(
                       onPressed: () => controller.addMatrixRow(selectedId),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Row'),
+                      icon: const Icon(Icons.add, color: Colors.indigoAccent),
+                      label: Text('Add Row', style: TextStyle(color: isDark ? Colors.indigoAccent : Colors.indigo)),
                     )
                   ],
                   const SizedBox(height: 24),
-                  const Divider(),
+                  Divider(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200),
                   const SizedBox(height: 16),
-                  const Text('Advanced', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Advanced', style: TextStyle(fontWeight: FontWeight.bold, color: labelColor)),
                   const SizedBox(height: 8),
                   ElevatedButton.icon(
                     onPressed: () {
@@ -198,8 +255,8 @@ class PropertiesPanel extends StatelessWidget {
                     icon: const Icon(Icons.alt_route),
                     label: Text('Edit Logic (${selectedQuestion.logicRules.length} rules)'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.purple.shade50,
-                      foregroundColor: Colors.purple.shade700,
+                      backgroundColor: isDark ? const Color(0xFF2D1B4E) : Colors.purple.shade50,
+                      foregroundColor: isDark ? Colors.purpleAccent : Colors.purple.shade700,
                       elevation: 0,
                     ),
                   )
@@ -212,13 +269,23 @@ class PropertiesPanel extends StatelessWidget {
     });
   }
 
-  Widget _buildLangBadge(String currentLang) {
+  Widget _buildLangBadge(String currentLang, bool isDark) {
     return Padding(
       padding: const EdgeInsets.only(left: 8.0),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(4)),
-        child: Text(currentLang.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.blue)),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E3A5F) : Colors.blue.shade100,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          currentLang.toUpperCase(),
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.indigoAccent : Colors.blue,
+          ),
+        ),
       ),
     );
   }

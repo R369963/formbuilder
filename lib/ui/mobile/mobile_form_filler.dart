@@ -102,17 +102,26 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       Center(
         child: Material(
           color: Colors.transparent,
-          child: Container(
-            padding: EdgeInsets.all(24),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(8))),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 16),
-                Text('Saving...', style: TextStyle(fontSize: 16)),
-              ],
-            ),
+          child: Builder(
+            builder: (ctx) {
+              final isDark2 = Theme.of(ctx).brightness == Brightness.dark;
+              return Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: isDark2 ? const Color(0xFF1E293B) : Colors.white,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
+                  border: isDark2 ? Border.all(color: const Color(0xFF334155)) : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(width: 16),
+                    Text('Saving...', style: TextStyle(fontSize: 16, color: isDark2 ? Colors.white : Colors.black87)),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -127,31 +136,43 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Obx(() {
       final themeColor = _brandingController.themeColor;
       return Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
         appBar: AppBar(
-          title: DynamicTranslatableText(widget.form.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          backgroundColor: Colors.white,
-          foregroundColor: themeColor,
-          elevation: 1,
+          title: DynamicTranslatableText(
+            widget.form.title,
+            style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : themeColor),
+          ),
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          foregroundColor: isDark ? Colors.white : themeColor,
+          elevation: isDark ? 0 : 1,
+          surfaceTintColor: Colors.transparent,
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DynamicTranslatableText(widget.form.description, style: TextStyle(fontSize: 16, color: Colors.grey.shade600, height: 1.4)),
+              DynamicTranslatableText(
+                widget.form.description,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade600,
+                  height: 1.4,
+                ),
+              ),
               const SizedBox(height: 32),
-              ..._buildQuestions(),
+              ..._buildQuestions(isDark),
               const SizedBox(height: 32),
               SizedBox(
                 height: 54,
                 child: ElevatedButton(
                   onPressed: _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: themeColor, 
+                    backgroundColor: themeColor,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -167,24 +188,26 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
     });
   }
 
-  List<Widget> _buildQuestions() {
+  List<Widget> _buildQuestions(bool isDark) {
     List<Widget> children = [];
     for (var section in widget.form.sections) {
       for (var question in section.questions) {
-        children.add(_buildQuestionWidget(question));
+        children.add(_buildQuestionWidget(question, isDark));
         children.add(const SizedBox(height: 24));
       }
     }
     return children;
   }
 
-  Widget _buildQuestionWidget(QuestionModel question) {
+  Widget _buildQuestionWidget(QuestionModel question, bool isDark) {
     if (question.type == QuestionType.show) {
       return Container(
         decoration: BoxDecoration(
-          color: _brandingController.themeColor.withOpacity(0.08),
+          color: isDark
+              ? _brandingController.themeColor.withOpacity(0.12)
+              : _brandingController.themeColor.withOpacity(0.08),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _brandingController.themeColor.withOpacity(0.2)),
+          border: Border.all(color: _brandingController.themeColor.withOpacity(0.25)),
         ),
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -198,7 +221,11 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
               const SizedBox(height: 6),
               DynamicTranslatableText(
                 question.description,
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 14, height: 1.4),
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade700,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
               ),
             ],
           ],
@@ -208,11 +235,12 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
-        ],
+        border: isDark ? Border.all(color: const Color(0xFF334155)) : null,
+        boxShadow: isDark
+            ? null
+            : [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4))],
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -224,7 +252,11 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
                 Expanded(
                   child: DynamicTranslatableText(
                     question.title,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
                   ),
                 ),
                 if (question.isRequired)

@@ -24,35 +24,35 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
   Widget build(BuildContext context) {
     final FormBuilderController controller = Get.find();
     final form = controller.form.value;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade100,
       appBar: AppBar(
-        title: Text(form.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.blue.shade800,
+        title: Text(
+          form.title,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.blue.shade800,
         foregroundColor: Colors.white,
+        elevation: 0,
         actions: [
           if (_currentIndex < form.sections.length)
             IconButton(
               icon: const Icon(Icons.save),
-              onPressed: () {
-                _saveData(form);
-              },
+              onPressed: () => _saveData(form),
               tooltip: 'Save Record',
             )
         ],
       ),
-      body: _buildBody(form),
+      body: _buildBody(form, isDark),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
+        onTap: (index) => setState(() => _currentIndex = index),
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: Colors.blue.shade800,
-        unselectedItemColor: Colors.grey,
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        selectedItemColor: isDark ? Colors.indigoAccent : Colors.blue.shade800,
+        unselectedItemColor: isDark ? const Color(0xFF64748B) : Colors.grey,
         items: [
           ...form.sections.map((s) => BottomNavigationBarItem(
                 icon: const Icon(Icons.article),
@@ -67,7 +67,7 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
     );
   }
 
-  Widget _buildBody(FormModel form) {
+  Widget _buildBody(FormModel form, bool isDark) {
     if (_currentIndex < form.sections.length) {
       final section = form.sections[_currentIndex];
       return ListView.separated(
@@ -76,19 +76,22 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
         separatorBuilder: (context, index) => const SizedBox(height: 16),
         itemBuilder: (context, index) {
           final question = section.questions[index];
-          return _buildQuestionCard(question);
+          return _buildQuestionCard(question, isDark);
         },
       );
     } else {
-      return _buildDataDashboard(form);
+      return _buildDataDashboard(form, isDark);
     }
   }
 
-  Widget _buildQuestionCard(QuestionModel question) {
+  Widget _buildQuestionCard(QuestionModel question, bool isDark) {
     return Card(
-      elevation: 2,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: isDark ? 0 : 2,
+      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: isDark ? const BorderSide(color: Color(0xFF334155)) : BorderSide.none,
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -96,21 +99,51 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
           children: [
             Text(
               question.title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
+              ),
             ),
             if (question.description.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(question.description, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              Text(
+                question.description,
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade600,
+                  fontSize: 12,
+                ),
+              ),
             ],
             const SizedBox(height: 12),
-            _buildInputForQuestion(question),
+            _buildInputForQuestion(question, isDark),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInputForQuestion(QuestionModel question) {
+  Widget _buildInputForQuestion(QuestionModel question, bool isDark) {
+    final InputDecoration fieldDecoration = InputDecoration(
+      border: OutlineInputBorder(
+        borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.indigoAccent, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      isDense: true,
+      filled: isDark,
+      fillColor: isDark ? const Color(0xFF0F172A) : null,
+    );
+
+    final TextStyle inputStyle = TextStyle(color: isDark ? Colors.white : Colors.black87);
+
     switch (question.type) {
       case QuestionType.text:
       case QuestionType.email:
@@ -118,48 +151,73 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
       case QuestionType.url:
       case QuestionType.barcode:
         return TextField(
-          decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+          style: inputStyle,
+          decoration: fieldDecoration,
           onChanged: (val) => _answers[question.id] = val,
         );
+
       case QuestionType.number:
       case QuestionType.price:
       case QuestionType.decimal:
       case QuestionType.percent:
         return TextField(
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+          style: inputStyle,
+          decoration: fieldDecoration,
           onChanged: (val) => _answers[question.id] = val,
         );
+
       case QuestionType.longText:
         return TextField(
           maxLines: 3,
-          decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+          style: inputStyle,
+          decoration: fieldDecoration,
           onChanged: (val) => _answers[question.id] = val,
         );
+
       case QuestionType.yesNo:
         return DropdownButtonFormField<bool>(
-          decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
-          items: const [
-            DropdownMenuItem(value: true, child: Text('Yes')),
-            DropdownMenuItem(value: false, child: Text('No')),
+          decoration: fieldDecoration,
+          dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          style: inputStyle,
+          items: [
+            DropdownMenuItem(
+              value: true,
+              child: Text('Yes', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+            ),
+            DropdownMenuItem(
+              value: false,
+              child: Text('No', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+            ),
           ],
           onChanged: (val) {
             if (val != null) _answers[question.id] = val;
           },
         );
+
       case QuestionType.dropdown:
       case QuestionType.multipleChoice:
         return DropdownButtonFormField<String>(
-          decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
-          items: question.options.map((o) => DropdownMenuItem(value: o.value, child: Text(o.label))).toList(),
+          decoration: fieldDecoration,
+          dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          style: inputStyle,
+          items: question.options.map((o) => DropdownMenuItem(
+            value: o.value,
+            child: Text(o.label, style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+          )).toList(),
           onChanged: (val) {
             if (val != null) _answers[question.id] = val;
           },
         );
+
       case QuestionType.rating:
         return Row(
-          children: List.generate(question.ratingScale ?? 5, (index) => const Icon(Icons.star_border, color: Colors.amber)),
+          children: List.generate(
+            question.ratingScale ?? 5,
+            (index) => const Icon(Icons.star_border, color: Colors.amber),
+          ),
         );
+
       case QuestionType.photo:
       case QuestionType.video:
       case QuestionType.audio:
@@ -168,23 +226,36 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
       case QuestionType.location:
         return OutlinedButton.icon(
           onPressed: () {},
-          icon: Icon(_getIconForType(question.type)),
-          label: Text('Capture ${question.type.name}'),
+          icon: Icon(_getIconForType(question.type), color: isDark ? Colors.indigoAccent : Colors.indigo),
+          label: Text(
+            'Capture ${question.type.name}',
+            style: TextStyle(color: isDark ? Colors.indigoAccent : Colors.indigo),
+          ),
+          style: OutlinedButton.styleFrom(
+            side: BorderSide(color: isDark ? Colors.indigoAccent : Colors.indigo),
+          ),
         );
+
       case QuestionType.date:
       case QuestionType.time:
       case QuestionType.dateTime:
         return TextField(
           readOnly: true,
-          decoration: InputDecoration(
-            border: const OutlineInputBorder(),
-            isDense: true,
-            suffixIcon: Icon(question.type == QuestionType.time ? Icons.access_time : Icons.calendar_today)
+          style: inputStyle,
+          decoration: fieldDecoration.copyWith(
+            suffixIcon: Icon(
+              question.type == QuestionType.time ? Icons.access_time : Icons.calendar_today,
+              color: isDark ? const Color(0xFF94A3B8) : Colors.grey,
+            ),
           ),
           onTap: () {},
         );
+
       default:
-        return const Text('Unsupported input in preview');
+        return Text(
+          'Unsupported input in preview',
+          style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : Colors.grey),
+        );
     }
   }
 
@@ -200,9 +271,25 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
     }
   }
 
-  Widget _buildDataDashboard(FormModel form) {
+  Widget _buildDataDashboard(FormModel form, bool isDark) {
     if (_localSubmissions.isEmpty) {
-      return const Center(child: Text('No simulated records found for this app preview.'));
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.inbox_rounded, size: 64, color: isDark ? const Color(0xFF334155) : Colors.grey.shade300),
+              const SizedBox(height: 16),
+              Text(
+                'No simulated records found for this app preview.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: isDark ? const Color(0xFF64748B) : Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     return ListView.builder(
@@ -211,8 +298,7 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
       itemBuilder: (context, index) {
         final sub = _localSubmissions[index];
         final dateStr = DateFormat('MMM dd, yyyy - hh:mm a').format(sub.createdAt);
-        
-        // Extract the first answer to display as a title
+
         String title = 'Record #${_localSubmissions.length - index}';
         if (sub.answers.isNotEmpty) {
           title = '${sub.answers.keys.first}: ${sub.answers.values.first}';
@@ -220,31 +306,53 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
 
         return Card(
           margin: const EdgeInsets.only(bottom: 12),
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: isDark ? const BorderSide(color: Color(0xFF334155)) : BorderSide.none,
+          ),
           child: ListTile(
             leading: CircleAvatar(
-              backgroundColor: Colors.blue.shade100,
-              child: const Icon(Icons.data_usage, color: Colors.blue),
+              backgroundColor: isDark ? const Color(0xFF1E3A5F) : Colors.blue.shade100,
+              child: Icon(Icons.data_usage, color: isDark ? Colors.indigoAccent : Colors.blue),
             ),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Submitted: $dateStr\nBy: ${sub.userId}'),
+            title: Text(
+              title,
+              style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+            ),
+            subtitle: Text(
+              'Submitted: $dateStr\nBy: ${sub.userId}',
+              style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : Colors.grey.shade600),
+            ),
             isThreeLine: true,
             onTap: () {
               Get.dialog(
                 AlertDialog(
-                  title: const Text('Record Details (Preview)'),
+                  backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  title: Text(
+                    'Record Details (Preview)',
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold),
+                  ),
                   content: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: sub.answers.entries.map<Widget>((e) => Padding(
                         padding: const EdgeInsets.only(bottom: 8.0),
-                        child: Text('${e.key}: ${e.value}'),
+                        child: Text(
+                          '${e.key}: ${e.value}',
+                          style: TextStyle(color: isDark ? const Color(0xFF94A3B8) : Colors.black87),
+                        ),
                       )).toList(),
                     ),
                   ),
                   actions: [
-                    TextButton(onPressed: () => Get.back(), child: const Text('Close'))
+                    TextButton(
+                      onPressed: () => Get.back(),
+                      child: const Text('Close', style: TextStyle(color: Colors.indigoAccent)),
+                    )
                   ],
-                )
+                ),
               );
             },
           ),
@@ -275,8 +383,7 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
   void _saveData(FormModel form) async {
     final AuthController authController = Get.find();
     final user = authController.currentUser.value;
-    
-    // Map UUID question IDs to human-readable question titles
+
     Map<String, String> questionTitles = {};
     for (var section in form.sections) {
       for (var question in section.questions) {
@@ -305,16 +412,15 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
     setState(() {
       _localSubmissions.insert(0, submission);
       _answers.clear();
-      // Navigate to the Data dashboard tab
-      _currentIndex = form.sections.length; 
+      _currentIndex = form.sections.length;
     });
 
     AppSnackbar.show(
-      'Success [Preview Mode]', 
-      'Simulated record saved successfully! (Not pushed to production database)', 
-      backgroundColor: Colors.green.shade600, 
+      'Success [Preview Mode]',
+      'Simulated record saved successfully! (Not pushed to production database)',
+      backgroundColor: Colors.green.shade600,
       colorText: Colors.white,
-      snackPosition: SnackPosition.BOTTOM
+      snackPosition: SnackPosition.BOTTOM,
     );
   }
 }

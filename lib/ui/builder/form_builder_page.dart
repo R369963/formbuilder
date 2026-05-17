@@ -15,13 +15,24 @@ class FormBuilderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Initialize controller
     final FormBuilderController controller = Get.put(FormBuilderController());
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade200,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade100,
       appBar: AppBar(
-        title: const Text('Advanced Form Builder'),
+        title: Text(
+          'Advanced Form Builder',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            letterSpacing: -0.5,
+            color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+          ),
+        ),
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+        foregroundColor: Theme.of(context).appBarTheme.foregroundColor,
+        elevation: 0,
         actions: [
           Obx(() {
             final currentLang = controller.currentEditingLanguage.value;
@@ -32,11 +43,14 @@ class FormBuilderPage extends StatelessWidget {
                 DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: currentLang,
-                    dropdownColor: Colors.blue.shade800,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    icon: const Icon(Icons.language, color: Colors.white),
+                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.w800),
+                    icon: Icon(Icons.language_rounded, color: isDark ? Colors.indigoAccent : Colors.indigo.shade600),
                     items: supportedLangs.map((lang) {
-                      return DropdownMenuItem(value: lang, child: Text(' $lang '));
+                      return DropdownMenuItem(
+                        value: lang,
+                        child: Text(' $lang ', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
+                      );
                     }).toList(),
                     onChanged: (val) {
                       if (val != null) controller.currentEditingLanguage.value = val;
@@ -44,7 +58,7 @@ class FormBuilderPage extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.settings, color: Colors.white70, size: 20),
+                  icon: Icon(Icons.settings_outlined, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, size: 20),
                   tooltip: 'Manage Languages',
                   onPressed: () => _showManageLanguagesDialog(context, controller),
                 ),
@@ -52,25 +66,26 @@ class FormBuilderPage extends StatelessWidget {
             );
           }),
           const SizedBox(width: 8),
-          const VerticalDivider(color: Colors.white24, indent: 12, endIndent: 12),
+          VerticalDivider(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, indent: 14, endIndent: 14),
           const SizedBox(width: 8),
           TextButton.icon(
             onPressed: () {
-              // Now Enterprise (AppSheet) mode is default for everything
               Get.to(() => const AppSheetPreview());
             },
-            icon: const Icon(Icons.preview, color: Colors.white),
-            label: const Text('Preview', style: TextStyle(color: Colors.white)),
+            icon: Icon(Icons.preview_rounded, color: isDark ? Colors.indigoAccent : Colors.indigo.shade600),
+            label: Text('Preview', style: TextStyle(color: isDark ? Colors.indigoAccent : Colors.indigo.shade700, fontWeight: FontWeight.w800)),
           ),
-          const SizedBox(width: 8),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           ElevatedButton.icon(
              onPressed: () => _showPublishDialog(context, controller),
-             icon: const Icon(Icons.save),
-             label: const Text('Publish'),
+             icon: const Icon(Icons.cloud_upload_rounded),
+             label: const Text('Publish', style: TextStyle(fontWeight: FontWeight.w800)),
              style: ElevatedButton.styleFrom(
-               backgroundColor: Colors.green,
-               foregroundColor: Colors.white
+               backgroundColor: Colors.green.shade600,
+               foregroundColor: Colors.white,
+               elevation: 0,
+               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
              )
           ),
           const SizedBox(width: 16),
@@ -95,20 +110,29 @@ class FormBuilderPage extends StatelessWidget {
 
   void _showManageLanguagesDialog(BuildContext context, FormBuilderController controller) {
     final TextEditingController langController = TextEditingController();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Manage Form Languages'),
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            'Manage Form Languages',
+            style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)),
+          ),
           content: SizedBox(
-            width: 300,
+            width: 350,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('Available languages:', style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
+                Text(
+                  'Available languages:',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.grey.shade300 : Colors.black87),
+                ),
+                const SizedBox(height: 12),
                 Obx(() {
                   final form = controller.form.value;
                   return Wrap(
@@ -116,37 +140,45 @@ class FormBuilderPage extends StatelessWidget {
                     runSpacing: 8,
                     children: form.supportedLanguages.map((lang) {
                       return Chip(
-                        label: Text(lang),
+                        backgroundColor: isDark ? const Color(0xFF334155) : Colors.grey.shade100,
+                        label: Text(lang, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold)),
                         onDeleted: lang == form.defaultLanguage 
-                            ? null // Cannot delete default language
+                            ? null
                             : () => controller.removeSupportedLanguage(lang),
                       );
                     }).toList(),
                   );
                 }),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
                 Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: langController,
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                        decoration: InputDecoration(
                           hintText: 'e.g., es, fr, de',
+                          hintStyle: TextStyle(color: isDark ? Colors.grey.shade500 : Colors.grey.shade400),
                           isDense: true,
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     ElevatedButton(
-                      style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                        backgroundColor: Colors.indigo.shade600,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
                       onPressed: () {
                         if (langController.text.trim().isNotEmpty) {
                           controller.addSupportedLanguage(langController.text.trim().toLowerCase());
                           langController.clear();
                         }
                       },
-                      child: const Text('Add'),
+                      child: const Text('Add', style: TextStyle(fontWeight: FontWeight.bold)),
                     )
                   ],
                 )
@@ -156,7 +188,7 @@ class FormBuilderPage extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Done'),
+              child: Text('Done', style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.indigo, fontWeight: FontWeight.w800)),
             )
           ],
         );
@@ -165,27 +197,43 @@ class FormBuilderPage extends StatelessWidget {
   }
 
   void _showPublishDialog(BuildContext context, FormBuilderController controller) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Publish to Database'),
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(
+            'Publish to Database',
+            style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)),
+          ),
           content: SizedBox(
-            width: 400,
+            width: 420,
             child: Obx(() {
               final config = controller.form.value.dataStoreConfig;
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select where your form entries will be saved when submitted:', style: TextStyle(color: Colors.grey)),
-                  const SizedBox(height: 16),
+                  Text(
+                    'Select where your form entries will be saved when submitted:',
+                    style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 20),
                   DropdownButtonFormField<DataStoreType>(
                     value: config.type,
-                    decoration: const InputDecoration(labelText: 'Database Target', border: OutlineInputBorder()),
+                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontWeight: FontWeight.bold),
+                    decoration: InputDecoration(
+                      labelText: 'Database Target',
+                      labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
                     items: DataStoreType.values.map((type) => DropdownMenuItem(
                       value: type, 
-                      child: Text(type.toString().split('.').last.toUpperCase())
+                      child: Text(type.toString().split('.').last.toUpperCase(), style: TextStyle(color: isDark ? Colors.white : Colors.black87))
                     )).toList(),
                     onChanged: (val) {
                       if (val != null) {
@@ -199,7 +247,12 @@ class FormBuilderPage extends StatelessWidget {
                     const SizedBox(height: 16),
                     TextFormField(
                       initialValue: config.endpointUrl ?? '',
-                      decoration: const InputDecoration(labelText: 'Webhook / Endpoint URL', border: OutlineInputBorder()),
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Webhook / Endpoint URL',
+                        labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
                       onChanged: (val) {
                          controller.form.value = controller.form.value.copyWith(
                            dataStoreConfig: config.copyWith(endpointUrl: val)
@@ -210,7 +263,12 @@ class FormBuilderPage extends StatelessWidget {
                     TextFormField(
                       initialValue: config.apiKey ?? '',
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'API/Bearer Key (Optional)', border: OutlineInputBorder()),
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'API/Bearer Key (Optional)',
+                        labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
                       onChanged: (val) {
                          controller.form.value = controller.form.value.copyWith(
                            dataStoreConfig: config.copyWith(apiKey: val)
@@ -222,7 +280,12 @@ class FormBuilderPage extends StatelessWidget {
                      const SizedBox(height: 16),
                      TextFormField(
                       initialValue: config.tableOrSheetName ?? '',
-                      decoration: const InputDecoration(labelText: 'Table / Sheet Name', border: OutlineInputBorder()),
+                      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                      decoration: InputDecoration(
+                        labelText: 'Table / Sheet Name',
+                        labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
                       onChanged: (val) {
                          controller.form.value = controller.form.value.copyWith(
                            dataStoreConfig: config.copyWith(tableOrSheetName: val)
@@ -237,15 +300,29 @@ class FormBuilderPage extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context), 
-              child: const Text('Close')
+              child: Text(
+                'Close',
+                style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontWeight: FontWeight.bold),
+              )
             ),
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(context);
-                AppSnackbar.show('Published', 'Form is now actively pushing to ${controller.form.value.dataStoreConfig.type.toString().split('.').last}!', 
-                  backgroundColor: Colors.green, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
+                AppSnackbar.show(
+                  'Published',
+                  'Form is now actively pushing to ${controller.form.value.dataStoreConfig.type.toString().split('.').last}!', 
+                  backgroundColor: Colors.green.shade600,
+                  colorText: Colors.white,
+                  snackPosition: SnackPosition.BOTTOM,
+                );
               },
-              child: const Text('Save Configuration'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.indigo.shade600,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              ),
+              child: const Text('Save Configuration', style: TextStyle(fontWeight: FontWeight.bold)),
             )
           ],
         );
@@ -253,6 +330,3 @@ class FormBuilderPage extends StatelessWidget {
     );
   }
 }
-
-// Forward declarations to make the code above compile
- 

@@ -45,19 +45,70 @@ class MyApp extends StatelessWidget {
     Get.put(BrandingController(), permanent: true);
     Get.put(LanguageController(), permanent: true);
 
+    final lightTheme = ThemeData(
+      brightness: Brightness.light,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Colors.indigo,
+        brightness: Brightness.light,
+        surface: Colors.white,
+      ),
+      scaffoldBackgroundColor: Colors.grey.shade50,
+      useMaterial3: true,
+      textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
+      cardTheme: CardTheme(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.grey.shade200),
+        ),
+        color: Colors.white,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0,
+        centerTitle: false,
+      ),
+    );
+
+    final darkTheme = ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Colors.indigoAccent,
+        brightness: Brightness.dark,
+        surface: const Color(0xFF1E293B), // Slate 800
+      ),
+      scaffoldBackgroundColor: const Color(0xFF0F172A), // Slate 900
+      useMaterial3: true,
+      textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme.apply(
+        bodyColor: Colors.grey.shade100,
+        displayColor: Colors.white,
+      )),
+      cardTheme: CardTheme(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFF334155)), // Slate 700
+        ),
+        color: const Color(0xFF1E293B), // Slate 800
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF0F172A), // Slate 900
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+      ),
+    );
+
     return GetMaterialApp(
       title: 'Advanced Form Builder',
       debugShowCheckedModeBanner: false,
       translations: AppTranslations(),
       locale: const Locale('en', 'US'), // Fallback until LanguageController loads
       fallbackLocale: const Locale('en', 'US'),
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-        textTheme: GoogleFonts.interTextTheme(
-          Theme.of(context).textTheme,
-        ),
-      ),
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: ThemeMode.system, // Dynamically tracks system preference initially
       home: const LoginPage(),
     );
   }
