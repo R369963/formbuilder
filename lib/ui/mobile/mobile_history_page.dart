@@ -7,6 +7,9 @@ import '../../models/form_models.dart';
 import '../../controllers/dashboard_controller.dart';
 import '../../controllers/submission_controller.dart';
 
+import 'mobile_form_filler.dart';
+import 'package:form_builder_admin/utils/app_snackbar.dart';
+
 class MobileHistoryPage extends StatefulWidget {
   const MobileHistoryPage({Key? key}) : super(key: key);
 
@@ -172,6 +175,18 @@ class _MobileHistoryPageState extends State<MobileHistoryPage> {
   }
 
   void _showSubmissionDetails(BuildContext context, FormSubmission submission, String title, String dateStr) {
+    // Try to load question titles from FormModel
+    Map<String, String> questionTitles = {};
+    FormModel? targetForm;
+    try {
+      targetForm = _dashboardController.forms.firstWhere((f) => f.id == submission.formId);
+      for (var section in targetForm.sections) {
+        for (var question in section.questions) {
+          questionTitles[question.id] = question.title;
+        }
+      }
+    } catch (_) {}
+
     Get.bottomSheet(
       Container(
         padding: const EdgeInsets.all(24),
@@ -220,39 +235,70 @@ class _MobileHistoryPageState extends State<MobileHistoryPage> {
             Expanded(
               child: ListView(
                 shrinkWrap: true,
-                children: submission.answers.entries.map((e) => Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Question ID: ${e.key}', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
-                      const SizedBox(height: 4),
-                      Text('${e.value}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                    ],
-                  ),
-                )).toList(),
+                children: submission.answers.entries.map((e) {
+                  final String questionTitle = questionTitles[e.key] ?? e.key;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(questionTitle, style: TextStyle(fontSize: 13, color: Colors.grey.shade700, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        Text('${e.value}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
+                  );
+                }).toList(),
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: () => Get.back(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue.shade600,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 50,
+                    child: OutlinedButton(
+                      onPressed: () => Get.back(),
+                      style: OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        side: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      child: const Text('Close', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    ),
+                  ),
                 ),
-                child: const Text('Close', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Get.back(); // close bottom sheet
+                        if (targetForm != null) {
+                          Get.to(() => MobileFormFiller(form: targetForm!, submissionToEdit: submission))
+                            ?.then((_) => _loadHistory());
+                        } else {
+                          AppSnackbar.show('Error', 'Form definition not found to edit.');
+                        }
+                      },
+                      icon: const Icon(Icons.edit, size: 18),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue.shade600,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      label: const Text('Edit Response', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ),
+              ],
             )
           ],
         ),

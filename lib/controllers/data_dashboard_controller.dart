@@ -41,28 +41,7 @@ class DataDashboardController extends GetxController {
   }
 
   Future<void> checkAccess() async {
-    final user = _authController.currentUser.value;
-    if (user == null) return;
-
-    if (user.isPremium) {
-      canAccessAnalytics.value = true;
-      return;
-    }
-
-    try {
-      final configDoc = await _firestore.collection('storage_configs').doc(user.companyId ?? '').get();
-      if (configDoc.exists) {
-        final config = CompanyStorageConfig.fromJson(configDoc.data()!, user.companyId ?? '');
-        if (config.storageType == StorageType.googleSheets) {
-          canAccessAnalytics.value = true;
-          return;
-        }
-      }
-    } catch (e) {
-      print('Error checking analytics access: $e');
-    }
-
-    canAccessAnalytics.value = false;
+    canAccessAnalytics.value = true;
   }
 
   Future<void> _fetchAvailableForms() async {
@@ -113,7 +92,21 @@ class DataDashboardController extends GetxController {
       final user = _authController.currentUser.value;
       if (user == null) return;
 
-      // Check storage config
+      // 1. PRIMARY: Fetch from Firestore (extremely reliable, instant, and matches our real-time Firestore write stream!)
+      Query query = _firestore.collection('submissions').where('formId', isEqualTo: formId);
+      
+      if (user.isAdmin) {
+        query = query.where('companyId', isEqualTo: user.companyId);
+      } else {
+        query = query.where('userId', isEqualTo: user.uid);
+      }
+
+      final snapshot = await query.get();
+      List<FormSubmission> allSubmissions = snapshot.docs
+          .map((doc) => FormSubmission.fromJson(doc.data() as Map<String, dynamic>))
+          .toList();
+
+      // 2. OPTIONAL INTEGRATION: Non-blocking fetch & merge from Google Sheets
       final configDoc = await _firestore.collection('storage_configs').doc(user.companyId ?? '').get();
       CompanyStorageConfig? config;
       if (configDoc.exists) {
@@ -121,35 +114,58 @@ class DataDashboardController extends GetxController {
       }
 
       final FormModel? form = selectedForm.value;
-      if (form == null) return;
-
-      List<FormSubmission> allSubmissions = [];
-
-      // Check form-specific config FIRST
-      if (form.dataStoreConfig.type == DataStoreType.googleSheets && form.dataStoreConfig.endpointUrl != null) {
-        allSubmissions = await _fetchService.fetchFromGoogleSheets(form.dataStoreConfig.endpointUrl!, formId);
-      } 
-      // FALLBACK: Check company storage config (only if configured correctly)
-      else if (config != null && config.storageType == StorageType.googleSheets && config.googleAppsScriptUrl != null && config.googleAppsScriptUrl!.isNotEmpty) {
-        allSubmissions = await _fetchService.fetchFromGoogleSheets(config.googleAppsScriptUrl!, formId);
-      } 
-      // DEFAULT: Fetch from Firestore
-      else {
-        Query query = _firestore.collection('submissions').where('formId', isEqualTo: formId);
-        
-        if (user.isAdmin) {
-          query = query.where('companyId', isEqualTo: user.companyId);
-        } else {
-          query = query.where('userId', isEqualTo: user.uid);
+      if (form != null) {
+        String? sheetsUrl;
+        if (form.dataStoreConfig.type == DataStoreType.googleSheets && form.dataStoreConfig.endpointUrl != null && form.dataStoreConfig.endpointUrl!.isNotEmpty) {
+          sheetsUrl = form.dataStoreConfig.endpointUrl;
+        } else if (config != null && config.storageType == StorageType.googleSheets && config.googleAppsScriptUrl != null && config.googleAppsScriptUrl!.isNotEmpty) {
+          sheetsUrl = config.googleAppsScriptUrl;
         }
 
-        final snapshot = await query.orderBy('createdAt', descending: true).get();
-        allSubmissions = snapshot.docs
-            .map((doc) => FormSubmission.fromJson(doc.data() as Map<String, dynamic>))
-            .toList();
+        if (sheetsUrl != null) {
+          try {
+            final sheetsSubmissions = await _fetchService.fetchFromGoogleSheets(sheetsUrl, formId);
+            if (sheetsSubmissions.isNotEmpty) {
+              // Parse and safely map formId to prevent cross-contamination from other forms/sheets
+              final List<FormSubmission> parsedSheets = sheetsSubmissions.map((s) {
+                if (s.formId.isEmpty) {
+                  return FormSubmission(
+                    id: s.id,
+                    formId: formId,
+                    formName: s.formName,
+                    userId: s.userId,
+                    companyId: s.companyId,
+                    answers: s.answers,
+                    createdAt: s.createdAt,
+                    synced: s.synced,
+                  );
+                }
+                return s;
+              }).toList();
+
+              final filteredSheets = parsedSheets.where((s) => s.formId == formId).toList();
+
+              // Merge cleanly by unique ID
+              final Map<String, FormSubmission> merged = {};
+              for (var s in allSubmissions) {
+                merged[s.id] = s;
+              }
+              for (var s in filteredSheets) {
+                merged[s.id] = s;
+              }
+              allSubmissions = merged.values.toList();
+            }
+          } catch (e) {
+            print('Non-blocking Google Sheets fetch warning: $e');
+            // Do not crash or clear out the Firestore data!
+          }
+        }
       }
 
-      // Filter by userId if not admin (in case the external source doesn't filter)
+      // Sort by creation date descending
+      allSubmissions.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      // Filter by userId if not admin
       if (!user.isAdmin) {
         formSubmissions.value = allSubmissions.where((s) => s.userId == user.uid).toList();
       } else {

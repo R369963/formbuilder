@@ -19,7 +19,8 @@ import 'package:form_builder_admin/utils/app_snackbar.dart';
 
 class MobileFormFiller extends StatefulWidget {
   final FormModel form;
-  const MobileFormFiller({Key? key, required this.form}) : super(key: key);
+  final FormSubmission? submissionToEdit;
+  const MobileFormFiller({Key? key, required this.form, this.submissionToEdit}) : super(key: key);
 
   @override
   State<MobileFormFiller> createState() => _MobileFormFillerState();
@@ -27,9 +28,34 @@ class MobileFormFiller extends StatefulWidget {
 
 class _MobileFormFillerState extends State<MobileFormFiller> {
   final Map<String, dynamic> _answers = {};
+  final Map<String, TextEditingController> _controllers = {};
   final AuthController _auth = Get.find<AuthController>();
   final SubmissionController _subController = Get.find<SubmissionController>();
   final BrandingController _brandingController = Get.find<BrandingController>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.submissionToEdit != null) {
+      _answers.addAll(widget.submissionToEdit!.answers);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (var controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  TextEditingController _getController(String questionId) {
+    if (!_controllers.containsKey(questionId)) {
+      final initialVal = _answers[questionId]?.toString() ?? '';
+      _controllers[questionId] = TextEditingController(text: initialVal);
+    }
+    return _controllers[questionId]!;
+  }
 
   /// Converts every answer value to a plain String so Google Sheets
   /// never receives raw int / bool / DateTime / List objects.
@@ -63,13 +89,13 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
     }
 
     final submission = FormSubmission(
-      id: const Uuid().v4(),
+      id: widget.submissionToEdit?.id ?? const Uuid().v4(),
       formId: widget.form.id!,
       formName: widget.form.title,
       userId: user.uid,
       companyId: user.companyId ?? 'unknown',
       answers: _sanitizeAnswers(), // ← all values guaranteed to be String
-      createdAt: DateTime.now(),
+      createdAt: widget.submissionToEdit?.createdAt ?? DateTime.now(),
     );
 
     Get.dialog(
@@ -227,6 +253,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.number:
       case QuestionType.phone:
         return TextField(
+          controller: _getController(question.id),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -243,6 +270,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.address:
       case QuestionType.longText:
         return TextField(
+          controller: _getController(question.id),
           maxLines: 4,
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -257,6 +285,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       case QuestionType.url:
         return TextField(
+          controller: _getController(question.id),
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -274,6 +303,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       case QuestionType.decimal:
         return TextField(
+          controller: _getController(question.id),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -290,6 +320,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       case QuestionType.price:
         return TextField(
+          controller: _getController(question.id),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -307,6 +338,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       case QuestionType.percent:
         return TextField(
+          controller: _getController(question.id),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -323,8 +355,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
         );
 
       case QuestionType.yesNo:
+        final rawVal = _answers[question.id];
+        bool? initialBool;
+        if (rawVal != null) {
+          initialBool = rawVal == true || rawVal.toString() == 'true';
+        }
         return _MobileInteractiveYesNo(
           themeColor: _brandingController.themeColor,
+          initialValue: initialBool,
           onChanged: (val) => setState(() => _answers[question.id] = val),
         );
 
@@ -359,6 +397,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       case QuestionType.dropdown:
         return DropdownButtonFormField<String>(
+          value: _answers[question.id]?.toString(),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
@@ -374,15 +413,27 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
         );
 
       case QuestionType.rating:
+        final rawVal = _answers[question.id];
+        int? initialRating;
+        if (rawVal != null) {
+          initialRating = int.tryParse(rawVal.toString()) ?? (rawVal is int ? rawVal : null);
+        }
         return _MobileInteractiveRating(
           maxRating: question.ratingScale ?? 5,
+          initialValue: initialRating,
           onChanged: (val) => setState(() => _answers[question.id] = val),
         );
 
       case QuestionType.opinionScale:
+        final rawVal = _answers[question.id];
+        int? initialScale;
+        if (rawVal != null) {
+          initialScale = int.tryParse(rawVal.toString()) ?? (rawVal is int ? rawVal : null);
+        }
         return _MobileInteractiveOpinionScale(
           maxScale: question.ratingScale ?? 10,
           themeColor: _brandingController.themeColor,
+          initialValue: initialScale,
           onChanged: (val) => setState(() => _answers[question.id] = val),
         );
 
@@ -421,12 +472,13 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
 
       default:
         return TextField(
-           decoration: InputDecoration(
-             border: const OutlineInputBorder(),
-             hintText: 'Input for ${question.type.name}',
-             isDense: true,
-           ),
-           onChanged: (val) => _answers[question.id] = val,
+          controller: _getController(question.id),
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            hintText: 'Input for ${question.type.name}',
+            isDense: true,
+          ),
+          onChanged: (val) => _answers[question.id] = val,
         );
     }
   }
@@ -532,12 +584,19 @@ class __MobileInteractiveMediaButtonState extends State<_MobileInteractiveMediaB
 class _MobileInteractiveRating extends StatefulWidget {
   final int maxRating;
   final Function(int) onChanged;
-  const _MobileInteractiveRating({Key? key, required this.maxRating, required this.onChanged}) : super(key: key);
+  final int? initialValue;
+  const _MobileInteractiveRating({Key? key, required this.maxRating, required this.onChanged, this.initialValue}) : super(key: key);
   @override
   __MobileInteractiveRatingState createState() => __MobileInteractiveRatingState();
 }
 class __MobileInteractiveRatingState extends State<_MobileInteractiveRating> {
   int _rating = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _rating = widget.initialValue ?? 0;
+  }
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -563,12 +622,21 @@ class _MobileInteractiveOpinionScale extends StatefulWidget {
   final int maxScale;
   final Function(int) onChanged;
   final Color themeColor;
-  const _MobileInteractiveOpinionScale({Key? key, required this.maxScale, required this.onChanged, required this.themeColor}) : super(key: key);
+  final int? initialValue;
+  const _MobileInteractiveOpinionScale({Key? key, required this.maxScale, required this.onChanged, required this.themeColor, this.initialValue}) : super(key: key);
   @override
   __MobileInteractiveOpinionScaleState createState() => __MobileInteractiveOpinionScaleState();
 }
 class __MobileInteractiveOpinionScaleState extends State<_MobileInteractiveOpinionScale> {
   int? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialValue != null) {
+      _selected = widget.initialValue! - 1;
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Wrap(
@@ -941,13 +1009,20 @@ class __MobileLiveAudioCaptureState extends State<_MobileLiveAudioCapture> {
 class _MobileInteractiveYesNo extends StatefulWidget {
   final Color themeColor;
   final Function(bool) onChanged;
-  const _MobileInteractiveYesNo({Key? key, required this.themeColor, required this.onChanged}) : super(key: key);
+  final bool? initialValue;
+  const _MobileInteractiveYesNo({Key? key, required this.themeColor, required this.onChanged, this.initialValue}) : super(key: key);
   @override
   __MobileInteractiveYesNoState createState() => __MobileInteractiveYesNoState();
 }
 
 class __MobileInteractiveYesNoState extends State<_MobileInteractiveYesNo> {
   bool? _val;
+
+  @override
+  void initState() {
+    super.initState();
+    _val = widget.initialValue;
+  }
   @override
   Widget build(BuildContext context) {
     return Row(

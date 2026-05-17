@@ -95,10 +95,8 @@ class SubmissionController extends GetxController {
         if (formModel != null && formModel.dataStoreConfig.type != DataStoreType.firebase) {
           destination = await _integrationService.submitData(submission, config ?? CompanyStorageConfig(companyId: companyId ?? ''), formModel: formModel, formConfig: formModel.dataStoreConfig);
           
-          // Still save to Firebase if premium for cumulative analytics
-          if (isPremium) {
-            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
-          }
+          // Always save to Firebase so both admin and user can retrieve/view their stored data in dashboards
+          await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         } 
         // FALLBACK: Company-wide config (only if configured correctly)
         else if (config != null && config.storageType != StorageType.defaultFirebase) {
@@ -110,9 +108,8 @@ class SubmissionController extends GetxController {
 
           if (isConfigValid) {
             destination = await _integrationService.submitData(submission, config, formModel: formModel);
-            if (isPremium) {
-              await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
-            }
+            // Always save to Firebase so both admin and user can retrieve/view their stored data in dashboards
+            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
           } else {
             // Config exists but is invalid/incomplete, fallback to default Firebase
             await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
@@ -182,9 +179,8 @@ class SubmissionController extends GetxController {
         if (formModel != null && formModel.dataStoreConfig.type != DataStoreType.firebase) {
           await _integrationService.submitData(submission, config ?? CompanyStorageConfig(companyId: companyId ?? ''), formModel: formModel, formConfig: formModel.dataStoreConfig);
           
-          if (isPremium) {
-            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
-          }
+          // Always save to Firebase so both admin and user can retrieve/view their stored data in dashboards
+          await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
         } 
         // FALLBACK: Company-wide config (only if configured correctly)
         else if (config != null && config.storageType != StorageType.defaultFirebase) {
@@ -195,9 +191,8 @@ class SubmissionController extends GetxController {
 
           if (isConfigValid) {
             await _integrationService.submitData(submission, config, formModel: formModel);
-            if (isPremium) {
-              await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
-            }
+            // Always save to Firebase so both admin and user can retrieve/view their stored data in dashboards
+            await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
           } else {
             // Config exists but is invalid/incomplete, fallback to default Firebase
             await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
