@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../models/form_models.dart';
 import '../../controllers/form_builder_controller.dart';
-import '../../controllers/submission_controller.dart';
 import 'package:intl/intl.dart';
 import 'package:form_builder_admin/utils/app_snackbar.dart';
 import 'package:uuid/uuid.dart';
@@ -19,6 +18,7 @@ class AppSheetPreview extends StatefulWidget {
 class _AppSheetPreviewState extends State<AppSheetPreview> {
   int _currentIndex = 0;
   final Map<String, dynamic> _answers = {};
+  final List<FormSubmission> _localSubmissions = [];
 
   @override
   Widget build(BuildContext context) {
@@ -201,104 +201,120 @@ class _AppSheetPreviewState extends State<AppSheetPreview> {
   }
 
   Widget _buildDataDashboard(FormModel form) {
-    final SubmissionController subController = Get.find();
-    return FutureBuilder(
-      future: subController.getSubmissionsForForm(form.id),
-      builder: (context, AsyncSnapshot<List<dynamic>> snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
+    if (_localSubmissions.isEmpty) {
+      return const Center(child: Text('No simulated records found for this app preview.'));
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: _localSubmissions.length,
+      itemBuilder: (context, index) {
+        final sub = _localSubmissions[index];
+        final dateStr = DateFormat('MMM dd, yyyy - hh:mm a').format(sub.createdAt);
         
-        final submissions = snapshot.data ?? [];
-        if (submissions.isEmpty) {
-          return const Center(child: Text('No records found for this app.'));
+        // Extract the first answer to display as a title
+        String title = 'Record #${_localSubmissions.length - index}';
+        if (sub.answers.isNotEmpty) {
+          title = '${sub.answers.keys.first}: ${sub.answers.values.first}';
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: submissions.length,
-          itemBuilder: (context, index) {
-            final sub = submissions[index];
-            final dateStr = DateFormat('MMM dd, yyyy - hh:mm a').format(sub.submittedAt);
-            
-            // Extract the first answer to display as a title
-            String title = 'Record #${index + 1}';
-            if (sub.answers.isNotEmpty) {
-              title = sub.answers.values.first.toString();
-            }
-
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: Colors.blue.shade100,
-                  child: const Icon(Icons.data_usage, color: Colors.blue),
-                ),
-                title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text('Submitted: $dateStr\nBy: ${sub.submittedByEmail}'),
-                isThreeLine: true,
-                onTap: () {
-                  // Could open a detail view
-                  Get.dialog(
-                    AlertDialog(
-                      title: const Text('Record Details'),
-                      content: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: sub.answers.entries.map<Widget>((e) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8.0),
-                            child: Text('${e.key}: ${e.value}'),
-                          )).toList(),
-                        ),
-                      ),
-                      actions: [
-                        TextButton(onPressed: () => Get.back(), child: const Text('Close'))
-                      ],
-                    )
-                  );
-                },
-              ),
-            );
-          },
+        return Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Colors.blue.shade100,
+              child: const Icon(Icons.data_usage, color: Colors.blue),
+            ),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('Submitted: $dateStr\nBy: ${sub.userId}'),
+            isThreeLine: true,
+            onTap: () {
+              Get.dialog(
+                AlertDialog(
+                  title: const Text('Record Details (Preview)'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: sub.answers.entries.map<Widget>((e) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text('${e.key}: ${e.value}'),
+                      )).toList(),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Get.back(), child: const Text('Close'))
+                  ],
+                )
+              );
+            },
+          ),
         );
-      }
+      },
     );
   }
 
-  void _saveData(FormModel form) async {
-    final SubmissionController subController = Get.find();
-    final AuthController authController = Get.find();
-    
-    final user = authController.currentUser.value;
-    if (user == null) {
-      AppSnackbar.show('Error', 'You must be logged in to save data.', backgroundColor: Colors.red, colorText: Colors.white);
-      return;
+  Map<String, String> _sanitizeAnswers() {
+    final Map<String, String> clean = {};
+    for (final entry in _answers.entries) {
+      final v = entry.value;
+      if (v == null) {
+        clean[entry.key] = '';
+      } else if (v is DateTime) {
+        clean[entry.key] = v.toIso8601String();
+      } else if (v is List) {
+        clean[entry.key] = v.map((e) => e?.toString() ?? '').join(', ');
+      } else if (v is Map) {
+        clean[entry.key] = v.toString();
+      } else {
+        clean[entry.key] = v.toString();
+      }
     }
+    return clean;
+  }
+
+  void _saveData(FormModel form) async {
+    final AuthController authController = Get.find();
+    final user = authController.currentUser.value;
+    
+    // Map UUID question IDs to human-readable question titles
+    Map<String, String> questionTitles = {};
+    for (var section in form.sections) {
+      for (var question in section.questions) {
+        questionTitles[question.id] = question.title;
+      }
+    }
+
+    final sanitized = _sanitizeAnswers();
+    final Map<String, dynamic> readableAnswers = {};
+    sanitized.forEach((key, val) {
+      final title = questionTitles[key] ?? key;
+      readableAnswers[title] = val;
+    });
 
     final submission = FormSubmission(
       id: const Uuid().v4(),
       formId: form.id,
       formName: form.title,
-      userId: user.uid,
-      companyId: user.companyId ?? '',
-      answers: Map<String, dynamic>.from(_answers),
+      userId: user?.email ?? 'preview_user@example.com',
+      companyId: user?.companyId ?? 'preview_company',
+      answers: readableAnswers,
       createdAt: DateTime.now(),
+      synced: true,
     );
 
-    AppSnackbar.show('Saving...', 'Submitting your record...', snackPosition: SnackPosition.BOTTOM);
-    
-    try {
-      await subController.submitForm(submission, manualFormModel: form);
-      setState(() {
-        _answers.clear();
-        // Optional: maybe navigate to the data tab to show it's there
-        _currentIndex = form.sections.length; 
-      });
-    } catch (e) {
-      // Error is already handled by SubmissionController with a snackbar
-    }
+    setState(() {
+      _localSubmissions.insert(0, submission);
+      _answers.clear();
+      // Navigate to the Data dashboard tab
+      _currentIndex = form.sections.length; 
+    });
+
+    AppSnackbar.show(
+      'Success [Preview Mode]', 
+      'Simulated record saved successfully! (Not pushed to production database)', 
+      backgroundColor: Colors.green.shade600, 
+      colorText: Colors.white,
+      snackPosition: SnackPosition.BOTTOM
+    );
   }
 }

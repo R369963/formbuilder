@@ -90,9 +90,10 @@ class SubmissionController extends GetxController {
         final formModel = manualFormModel ?? await _getFormModel(submission.formId);
         final bool isPremium = authController.currentUser.value?.isPremium ?? false;
 
+        String destination = "Database";
         // PRIORITIZE: Form-specific config
         if (formModel != null && formModel.dataStoreConfig.type != DataStoreType.firebase) {
-          await _integrationService.submitData(submission, config ?? CompanyStorageConfig(companyId: companyId ?? ''), formModel: formModel, formConfig: formModel.dataStoreConfig);
+          destination = await _integrationService.submitData(submission, config ?? CompanyStorageConfig(companyId: companyId ?? ''), formModel: formModel, formConfig: formModel.dataStoreConfig);
           
           // Still save to Firebase if premium for cumulative analytics
           if (isPremium) {
@@ -108,7 +109,7 @@ class SubmissionController extends GetxController {
           // Note: Add similar checks for Supabase/CustomFirebase if necessary
 
           if (isConfigValid) {
-            await _integrationService.submitData(submission, config, formModel: formModel);
+            destination = await _integrationService.submitData(submission, config, formModel: formModel);
             if (isPremium) {
               await _firestore.collection('submissions').doc(submission.id).set(submission.toJson());
             }
@@ -124,13 +125,6 @@ class SubmissionController extends GetxController {
 
         submission.synced = true;
         await _syncService.addToHistory(submission);
-        
-        String destination = "Database";
-        if (formModel != null && formModel.dataStoreConfig.type == DataStoreType.googleSheets) {
-          destination = "Google Sheets";
-        } else if (config != null && config.storageType == StorageType.googleSheets && (config.googleAppsScriptUrl != null && config.googleAppsScriptUrl!.isNotEmpty)) {
-          destination = "Google Sheets";
-        }
         
         AppSnackbar.show('Success', 'Form submitted successfully to $destination!', snackPosition: SnackPosition.BOTTOM);
       } catch (e) {

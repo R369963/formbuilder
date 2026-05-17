@@ -31,6 +31,30 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
   final SubmissionController _subController = Get.find<SubmissionController>();
   final BrandingController _brandingController = Get.find<BrandingController>();
 
+  /// Converts every answer value to a plain String so Google Sheets
+  /// never receives raw int / bool / DateTime / List objects.
+  Map<String, String> _sanitizeAnswers() {
+    final Map<String, String> clean = {};
+    for (final entry in _answers.entries) {
+      final v = entry.value;
+      if (v == null) {
+        clean[entry.key] = '';
+      } else if (v is DateTime) {
+        clean[entry.key] = v.toIso8601String();
+      } else if (v is List) {
+        clean[entry.key] = v.map((e) => e?.toString() ?? '').join(', ');
+      } else if (v is Map) {
+        clean[entry.key] = v.entries
+            .map((e) => '${e.key}: ${e.value}')
+            .join(', ');
+      } else {
+        // int, double, bool, String — all become String
+        clean[entry.key] = v.toString();
+      }
+    }
+    return clean;
+  }
+
   Future<void> _submit() async {
     final user = _auth.currentUser.value;
     if (user == null) {
@@ -41,9 +65,10 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
     final submission = FormSubmission(
       id: const Uuid().v4(),
       formId: widget.form.id!,
+      formName: widget.form.title,
       userId: user.uid,
       companyId: user.companyId ?? 'unknown',
-      answers: _answers,
+      answers: _sanitizeAnswers(), // ← all values guaranteed to be String
       createdAt: DateTime.now(),
     );
 
@@ -68,7 +93,7 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       barrierDismissible: false,
     );
 
-    await _subController.submitForm(submission);
+    await _subController.submitForm(submission, manualFormModel: widget.form);
     
     Get.back(); // close dialog
     Get.back(); // close form filler

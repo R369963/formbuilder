@@ -7,30 +7,49 @@ import '../models/submission_model.dart';
 import '../models/form_models.dart';
 
 class StorageIntegrationService {
-  Future<void> submitData(FormSubmission submission, CompanyStorageConfig config, {FormModel? formModel, DataStoreConfig? formConfig}) async {
+  Future<String> submitData(FormSubmission submission, CompanyStorageConfig config, {FormModel? formModel, DataStoreConfig? formConfig}) async {
     // If the form has a specific dataStoreConfig that is not default, we prioritize it
     if (formConfig != null && formConfig.type != DataStoreType.firebase) {
       switch (formConfig.type) {
         case DataStoreType.googleSheets:
-          if (formConfig.endpointUrl == null || formConfig.endpointUrl!.isEmpty) return;
+          String? url = formConfig.endpointUrl;
+          if (url == null || url.isEmpty) {
+            // Fallback to company-wide config if it matches Google Sheets
+            if (config.storageType == StorageType.googleSheets && config.googleAppsScriptUrl != null && config.googleAppsScriptUrl!.isNotEmpty) {
+              url = config.googleAppsScriptUrl;
+            }
+          }
+          if (url == null || url.isEmpty) {
+            throw Exception('Form is configured for Google Sheets, but no Webhook URL is set in form or company settings.');
+          }
           // Map formConfig to a temporary CompanyStorageConfig for the existing methods
           final tempConfig = CompanyStorageConfig(
             companyId: config.companyId,
             storageType: StorageType.googleSheets,
-            googleAppsScriptUrl: formConfig.endpointUrl,
+            googleAppsScriptUrl: url,
           );
           await _submitToGoogleSheets(submission, tempConfig, formModel);
-          return;
+          return 'Google Sheets';
         case DataStoreType.supabase:
-          if (formConfig.endpointUrl == null || formConfig.endpointUrl!.isEmpty) return;
+          String? url = formConfig.endpointUrl;
+          String? key = formConfig.apiKey;
+          if (url == null || url.isEmpty) {
+            if (config.storageType == StorageType.supabase && config.supabaseUrl != null && config.supabaseUrl!.isNotEmpty) {
+              url = config.supabaseUrl;
+              key = config.supabaseAnonKey;
+            }
+          }
+          if (url == null || url.isEmpty) {
+            throw Exception('Form is configured for Supabase, but no URL/Key is set in form or company settings.');
+          }
           final tempConfig = CompanyStorageConfig(
             companyId: config.companyId,
             storageType: StorageType.supabase,
-            supabaseUrl: formConfig.endpointUrl,
-            supabaseAnonKey: formConfig.apiKey,
+            supabaseUrl: url,
+            supabaseAnonKey: key,
           );
           await _submitToSupabase(submission, tempConfig);
-          return;
+          return 'Supabase';
         default:
           break;
       }
@@ -40,15 +59,15 @@ class StorageIntegrationService {
     switch (config.storageType) {
       case StorageType.googleSheets:
         await _submitToGoogleSheets(submission, config, formModel);
-        break;
+        return 'Google Sheets';
       case StorageType.supabase:
         await _submitToSupabase(submission, config);
-        break;
+        return 'Supabase';
       case StorageType.customFirebase:
         await _submitToCustomFirebaseREST(submission, config);
-        break;
+        return 'Custom Firebase';
       case StorageType.defaultFirebase:
-        break;
+        return 'Database';
     }
   }
 
@@ -61,10 +80,24 @@ class StorageIntegrationService {
       Map<String, String> questionTitles = {};
       Map<String, QuestionType> questionTypes = {};
       if (formModel != null) {
+        Map<String, int> titleCounts = {};
+        int qIndex = 1;
         for (var section in formModel.sections) {
           for (var question in section.questions) {
-            questionTitles[question.id] = question.title;
+            String title = question.title.trim();
+            if (title.isEmpty) {
+              title = 'Question_$qIndex';
+            }
+            if (titleCounts.containsKey(title)) {
+              final count = titleCounts[title]! + 1;
+              titleCounts[title] = count;
+              title = '$title ($count)';
+            } else {
+              titleCounts[title] = 1;
+            }
+            questionTitles[question.id] = title;
             questionTypes[question.id] = question.type;
+            qIndex++;
           }
         }
       }
@@ -73,7 +106,7 @@ class StorageIntegrationService {
       Map<String, dynamic> modifiedAnswers = {};
       for (var entry in submission.answers.entries) {
         final key = entry.key;
-        final val = entry.value.toString();
+        final val = entry.value?.toString() ?? '';
         
         String finalKey = questionTitles[key] ?? key;
         dynamic finalValue = entry.value;

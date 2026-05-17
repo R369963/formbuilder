@@ -64,9 +64,19 @@ class FormSubmission {
   Map<String, dynamic> toJson() {
     Map<String, dynamic> safeAnswers = {};
     for (var entry in answers.entries) {
-      safeAnswers[entry.key] = entry.value is DateTime 
-          ? (entry.value as DateTime).toIso8601String() 
-          : entry.value;
+      final v = entry.value;
+      if (v == null) {
+        safeAnswers[entry.key] = '';
+      } else if (v is DateTime) {
+        safeAnswers[entry.key] = v.toIso8601String();
+      } else if (v is List) {
+        safeAnswers[entry.key] = v.map((e) => e?.toString() ?? '').join(', ');
+      } else if (v is Map) {
+        safeAnswers[entry.key] = v.toString();
+      } else {
+        // int, double, bool, String — convert all to String for safe transport
+        safeAnswers[entry.key] = v.toString();
+      }
     }
 
     return {
