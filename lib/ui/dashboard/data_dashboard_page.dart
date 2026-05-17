@@ -76,8 +76,11 @@ class DataDashboardPage extends StatelessWidget {
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<FormModel>(
                           isExpanded: true,
-                          value: selectedForm,
-                          items: controller.availableForms.map((form) {
+                          value: null, // Keep value null to avoid Flutter's Dropdown assertion error
+                          hint: Text(selectedForm?.title ?? 'Select Form', style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
+                          items: controller.availableForms
+                              .where((form) => form.id != selectedForm?.id) // Exclude the already selected form!
+                              .map((form) {
                             return DropdownMenuItem(
                               value: form,
                               child: Text(form.title, style: const TextStyle(fontWeight: FontWeight.w600)),

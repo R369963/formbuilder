@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:form_builder_admin/utils/app_snackbar.dart';
 import 'package:get/get.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:uuid/uuid.dart';
 import '../models/submission_model.dart';
 import '../models/form_models.dart';
 import '../models/storage_config_model.dart';
@@ -75,7 +76,7 @@ class DataDashboardController extends GetxController {
         selectForm(availableForms.first);
       }
     } catch (e) {
-      print('Error fetching forms for dashboard: $e');
+      print('‰Error fetching forms for dashboard: $e');
     } finally {
       isLoading.value = false;
     }
@@ -94,12 +95,6 @@ class DataDashboardController extends GetxController {
 
       // 1. PRIMARY: Fetch from Firestore (extremely reliable, instant, and matches our real-time Firestore write stream!)
       Query query = _firestore.collection('submissions').where('formId', isEqualTo: formId);
-      
-      if (user.isAdmin) {
-        query = query.where('companyId', isEqualTo: user.companyId);
-      } else {
-        query = query.where('userId', isEqualTo: user.uid);
-      }
 
       final snapshot = await query.get();
       List<FormSubmission> allSubmissions = snapshot.docs
@@ -126,31 +121,57 @@ class DataDashboardController extends GetxController {
           try {
             final sheetsSubmissions = await _fetchService.fetchFromGoogleSheets(sheetsUrl, formId);
             if (sheetsSubmissions.isNotEmpty) {
-              // Parse and safely map formId to prevent cross-contamination from other forms/sheets
-              final List<FormSubmission> parsedSheets = sheetsSubmissions.map((s) {
-                if (s.formId.isEmpty) {
-                  return FormSubmission(
-                    id: s.id,
+              final List<FormSubmission> parsedSheets = [];
+              for (var s in sheetsSubmissions) {
+                String? rowFormName;
+                
+                if (s.formName != null && s.formName!.isNotEmpty) {
+                  rowFormName = s.formName;
+                } else {
+                  for (var key in s.answers.keys) {
+                    final cleanKey = key.toString().toLowerCase().replaceAll(' ', '').replaceAll('_', '');
+                    if (cleanKey == 'formname') {
+                      rowFormName = s.answers[key]?.toString();
+                      break;
+                    }
+                  }
+                }
+
+                bool isMatch = false;
+                if (rowFormName != null && rowFormName.isNotEmpty) {
+                  isMatch = rowFormName.trim().toLowerCase() == form.title.trim().toLowerCase();
+                } else if (s.formId.isNotEmpty) {
+                  isMatch = s.formId == formId;
+                } else {
+                  isMatch = false;
+                }
+
+                if (isMatch) {
+                  final cleanAnswers = Map<String, dynamic>.from(s.answers);
+                  cleanAnswers.removeWhere((key, value) {
+                    final cleanKey = key.toLowerCase().replaceAll(' ', '').replaceAll('_', '');
+                    return cleanKey == 'formname' || cleanKey == 'formid' || cleanKey == 'timestamp';
+                  });
+
+                  parsedSheets.add(FormSubmission(
+                    id: s.id.isEmpty ? const Uuid().v4() : s.id,
                     formId: formId,
-                    formName: s.formName,
+                    formName: form.title,
                     userId: s.userId,
                     companyId: s.companyId,
-                    answers: s.answers,
+                    answers: cleanAnswers,
                     createdAt: s.createdAt,
                     synced: s.synced,
-                  );
+                  ));
                 }
-                return s;
-              }).toList();
-
-              final filteredSheets = parsedSheets.where((s) => s.formId == formId).toList();
+              }
 
               // Merge cleanly by unique ID
               final Map<String, FormSubmission> merged = {};
               for (var s in allSubmissions) {
                 merged[s.id] = s;
               }
-              for (var s in filteredSheets) {
+              for (var s in parsedSheets) {
                 merged[s.id] = s;
               }
               allSubmissions = merged.values.toList();
