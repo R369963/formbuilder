@@ -1,38 +1,528 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
-  <base href="$FLUTTER_BASE_HREF">
-
+  <!-- SEO Best Practices -->
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- iOS meta tags & icons -->
+  <title>Ozonetech - Premium No-Code Enterprise Form Builder & App Creator</title>
+
+  <meta name="description"
+    content="Ozonetech allows non-technical admins to build high-fidelity AppSheet-style enterprise mobile apps, localized web forms, inventory trackers, and audits. Fully integrated with Firebase Firestore and Google Sheets with offline synchronization. Build and deploy for the price of just one coffee!">
+  <meta name="keywords"
+    content="Ozonetech, no-code form builder, enterprise app creator, AppSheet mode, Google Sheets database, Firebase backend, offline sync forms, multi-lingual forms, visual form editor, inventory forms, CRM builder">
+  <meta name="author" content="Ozonetech">
+
+  <!-- OpenGraph Meta Tags for Social Media Sharing (Facebook, LinkedIn, Discord) -->
+  <meta property="og:title" content="Ozonetech - Visual No-Code Enterprise App & Form Builder">
+  <meta property="og:description"
+    content="Empower your business teams to create responsive, multi-tab enterprise applications with automatic offline syncing and Google Sheets analytics. Stop waiting on developers—launch today for the price of a single coffee!">
+  <meta property="og:image" content="https://systemtech-863e4.web.app/og-banner.png">
+  <meta property="og:url" content="https://systemtech-863e4.web.app">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ozonetech Studio">
+
+  <!-- Twitter Card Meta Tags -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ozonetech - No-Code Enterprise Form Builder">
+  <meta name="twitter:description"
+    content="Build and deploy high-fidelity runtime forms and visual data dashboards. Zero code, integrated with Firebase, and synced instantly with Google Sheets.">
+  <meta name="twitter:image" content="https://systemtech-863e4.web.app/og-banner.png">
+
+  <!-- iOS Meta Tags & Icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="form_builder_admin">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ozonetech">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>form_builder_admin</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="manifest" href="manifest.json">
+
+  <!-- FontAwesome for Premium Icons & Styles -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Premium Custom Styling System -->
+  <link rel="stylesheet" href="landing_style.css">
 </head>
+
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+
+  <!-- Ambient Blurred Background Glowing Spots -->
+  <div class="bg-glows">
+    <div class="glow-1"></div>
+    <div class="glow-2"></div>
+    <div class="glow-3"></div>
+  </div>
+
+  <!-- Header & Glassmorphism Navbar -->
+  <header>
+    <nav class="navbar" id="navbar">
+      <a href="#" class="nav-brand" id="nav-brand">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#0ea5e9" />
+            </linearGradient>
+          </defs>
+          <polygon points="50,5 95,25 95,75 50,95 5,75 5,25" fill="none" stroke="url(#logo-grad)" stroke-width="8" />
+          <path d="M35,35 L65,35 L65,45 L45,45 L45,55 L60,55 L60,65 L45,65 L45,75" fill="none" stroke="url(#logo-grad)"
+            stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Ozonetech
+      </a>
+      <ul class="nav-links">
+        <li><a href="#why-nocode">Why No-Code</a></li>
+        <li><a href="#problem-solver">SaaS Solutions</a></li>
+        <li><a href="#reviews">User Reviews</a></li>
+        <li><a href="#pricing">Coffee Price</a></li>
+        <li><a href="#contact">Contact Us</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="#" class="nav-login trigger-flutter-boot" id="login-button">Login</a>
+        <a href="#pricing" class="btn btn-primary" id="cta-get-started">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero-content">
+        <div class="hero-badge">
+          <i class="fas fa-mug-hot"></i> Buy in just one coffee price
+        </div>
+        <h1>Build Premium Enterprise Mobile Apps & Localized Forms, Zero Code.</h1>
+        <p>Empower your business and field teams to build high-fidelity, AppSheet-inspired runtime containers with
+          multi-tab layout configurations, fully automated offline syncing, and instant Google Sheets analytics. Stop
+          waiting on developers—deploy today!</p>
+        <div class="hero-actions">
+          <a href="#pricing" class="btn btn-primary">Start Building Free</a>
+          <button class="btn btn-secondary trigger-flutter-boot"><i class="fas fa-terminal"></i> Launch Studio</button>
+        </div>
+      </div>
+
+      <!-- Interactive Draggable Mockup Preview -->
+      <div class="hero-mockup">
+        <div class="mockup-container">
+          <div class="mockup-header">
+            <span></span><span></span><span></span>
+            <div style="font-size:0.65rem; color:var(--text-muted); margin-left: auto;">Ozonetech Visual Canvas</div>
+          </div>
+          <div class="mockup-body">
+            <!-- Mockup Sidebar -->
+            <div class="mock-sidebar">
+              <div class="mock-sidebar-icon active"><i class="fas fa-plus"></i></div>
+              <div class="mock-sidebar-icon"><i class="fas fa-palette"></i></div>
+              <div class="mock-sidebar-icon"><i class="fas fa-database"></i></div>
+              <div class="mock-sidebar-icon"><i class="fas fa-cog"></i></div>
+            </div>
+            <!-- Mockup Canvas -->
+            <div class="mock-canvas">
+              <div class="mock-canvas-title"><i class="fas fa-mobile-alt"></i> Mobile Section Container</div>
+              <div class="mock-field">
+                <span><i class="fas fa-align-left"></i> Full Name Field</span>
+                <i class="fas fa-grip-vertical mock-field-drag"></i>
+              </div>
+              <div class="mock-field">
+                <span><i class="fas fa-envelope"></i> Email Address</span>
+                <i class="fas fa-grip-vertical mock-field-drag"></i>
+              </div>
+              <div class="mock-field">
+                <span><i class="fas fa-camera"></i> Image Uploader (Camera)</span>
+                <i class="fas fa-grip-vertical mock-field-drag"></i>
+              </div>
+              <div class="mock-field"
+                style="border-color: rgba(99, 102, 241, 0.4); background: rgba(99, 102, 241, 0.05);">
+                <span><i class="fas fa-signature"></i> Signature Pad</span>
+                <i class="fas fa-grip-vertical mock-field-drag"></i>
+              </div>
+            </div>
+            <!-- Mockup Properties -->
+            <div class="mock-properties">
+              <div class="mock-prop-item">
+                <span class="mock-prop-label">Field Label</span>
+                <input class="mock-prop-input" value="Signature Pad" readonly>
+              </div>
+              <div class="mock-prop-item">
+                <span class="mock-prop-label">Storage Backend</span>
+                <input class="mock-prop-input" value="Google Sheets + Firebase" readonly>
+              </div>
+              <div class="mock-prop-item">
+                <span class="mock-prop-label">Input Settings</span>
+                <div style="font-size:0.6rem; color:var(--accent);"><i class="fas fa-check-circle"></i> Required Field
+                </div>
+                <div style="font-size:0.6rem; color:var(--secondary);"><i class="fas fa-wifi"></i> Offline Capable</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Floating Badges -->
+        <div class="floating-badge fb-1"><i class="fas fa-cloud-upload-alt"></i> Instant Deploy</div>
+        <div class="floating-badge fb-2"><i class="fas fa-shield-alt"></i> Firebase Secured</div>
+      </div>
+    </section>
+
+    <!-- Why No-Code? Section -->
+    <section class="nocode-grid-section" id="why-nocode">
+      <div class="section-header">
+        <h2>Why No-Code with Ozonetech?</h2>
+        <p>Traditional app development is slow, complex, and incredibly expensive. We help non-technical team leads
+          deploy fully functional forms and workflows in minutes.</p>
+      </div>
+      <div class="nocode-grid">
+        <article class="nocode-card glass-panel" id="card-cut-costs">
+          <div class="nocode-icon"><i class="fas fa-wallet"></i></div>
+          <h3>Drastically Cuts Costs</h3>
+          <p>Hiring developers to build custom databases and visual inputs easily costs ₹5,00,000+. Ozonetech lets you
+            build advanced custom panels with an upfront cost lower than a single cup of coffee.</p>
+        </article>
+
+        <article class="nocode-card glass-panel" id="card-visual-templates">
+          <div class="nocode-icon"><i class="fas fa-cubes"></i></div>
+          <h3>Visual Template Gallery</h3>
+          <p>Get access to 10+ pre-baked, enterprise-ready domain templates for CRM modules, inventory dashboards,
+            delivery tracking sheets, site inspection forms, and automated HR lists instantly.</p>
+        </article>
+
+        <article class="nocode-card glass-panel" id="card-zero-bottlenecks">
+          <div class="nocode-icon"><i class="fas fa-bolt"></i></div>
+          <h3>Zero Dev Bottlenecks</h3>
+          <p>Tired of waiting in developer backlogs? Update and modify your live field forms, re-order inputs, add
+            localization controls, or change visual settings, and deploy changes to your team in 5 seconds flat.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SaaS Problem Solver Section -->
+    <section class="problem-solver-section" id="problem-solver">
+      <div class="problems">
+        <div class="section-header">
+          <h2>How We Resolve Critical SaaS Problems</h2>
+          <p>Businesses face unique data management challenges every day. Here is how our specialized engine overcomes
+            the hurdles standard form tools ignore.</p>
+        </div>
+        <div class="problems-layout">
+          <!-- Interactive Tab list -->
+          <div class="problems-menu">
+            <button class="problem-tab active" data-tab="tab-offline" id="btn-tab-offline">
+              <span>Problem 01</span>
+              <h3>Connection Dropouts</h3>
+            </button>
+            <button class="problem-tab" data-tab="tab-translation" id="btn-tab-translation">
+              <span>Problem 02</span>
+              <h3>Localization Barriers</h3>
+            </button>
+            <button class="problem-tab" data-tab="tab-database" id="btn-tab-database">
+              <span>Problem 03</span>
+              <h3>Astronomical Database Costs</h3>
+            </button>
+          </div>
+
+          <!-- Tab Contents Display Board -->
+          <div class="solution-board glass-panel">
+
+            <article class="solution-content active" id="tab-offline">
+              <span class="solution-badge"><i class="fas fa-wifi-slash"></i> Offline Syncing Service</span>
+              <h3>Data collection shouldn't stop when connectivity drops.</h3>
+              <p>Standard SaaS apps crash or lose data if your field operators lose signal. Ozonetech features an
+                embedded Offline Syncing Service that securely queues submissions locally, and automatically pushes them
+                to the cloud the moment the network restores.</p>
+              <ul class="solution-bullets">
+                <li><i class="fas fa-check"></i> Local persistence storage</li>
+                <li><i class="fas fa-check"></i> Automatic background queue</li>
+                <li><i class="fas fa-check"></i> Zero submission losses</li>
+                <li><i class="fas fa-check"></i> Safe media cache (record/images)</li>
+              </ul>
+            </article>
+
+            <article class="solution-content" id="tab-translation">
+              <span class="solution-badge"><i class="fas fa-language"></i> Dynamic Localization</span>
+              <h3>Scaling multi-lingual field workforces made simple.</h3>
+              <p>Designing separate forms for every regional team is a logistical nightmare. Ozonetech implements a
+                dynamic translation service. Build your form once, specify dynamic translation settings, and let workers
+                view inputs and fill forms in their preferred native languages.</p>
+              <ul class="solution-bullets">
+                <li><i class="fas fa-check"></i> Multi-lingual field renders</li>
+                <li><i class="fas fa-check"></i> Real-time layout translation</li>
+                <li><i class="fas fa-check"></i> Simplified regional databases</li>
+                <li><i class="fas fa-check"></i> Instant fallback translations</li>
+              </ul>
+            </article>
+
+            <article class="solution-content" id="tab-database">
+              <span class="solution-badge"><i class="fas fa-database"></i> Zero-Cost SQL Analytics</span>
+              <h3>Stop paying high recurring database infrastructure bills.</h3>
+              <p>Traditional forms require structured SQL/NoSQL cloud setups that bill heavily. Ozonetech solves this by
+                using Google Sheets as a free, analytical, out-of-the-box backend database. All records route straight
+                to clean columns in Google Sheets while Firebase manages high-security tasks.</p>
+              <ul class="solution-bullets">
+                <li><i class="fas fa-check"></i> Free analytic spreadsheet backend</li>
+                <li><i class="fas fa-check"></i> Easy data sharing & team access</li>
+                <li><i class="fas fa-check"></i> Live syncing with Sheets</li>
+                <li><i class="fas fa-check"></i> Robust charts & visualization</li>
+              </ul>
+            </article>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic SaaS Reviews Section -->
+    <section class="reviews-section" id="reviews">
+      <div class="section-header">
+        <h2>What Our Global Users Say</h2>
+        <p>Discover how enterprise admins, field managers, and SaaS founders streamline their operations using our
+          premium visual form studio.</p>
+      </div>
+      <div class="reviews-container">
+        <!-- Dynimcally filled via Firestore 'saas_reviews' -->
+        <div class="reviews-grid" id="reviews-list">
+          <div style="text-align:center; grid-column:1/-1; padding:3rem; color:var(--text-muted);">
+            <i class="fas fa-circle-notch fa-spin"
+              style="font-size:2rem; color:var(--secondary); margin-bottom:1rem;"></i>
+            <p>Loading live reviews from Firebase Firestore...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Card: "Buy for the price of a coffee" -->
+    <section class="pricing-section" id="pricing">
+      <div class="section-header">
+        <h2>Premium App Builder Access</h2>
+        <p>Deploy unlimited forms, enable high-fidelity AppSheet tabs, and synchronize with your databases for the
+          upfront price of just one coffee.</p>
+      </div>
+      <div class="pricing-layout">
+        <article class="pricing-card glass-panel" id="premium-pricing-card">
+          <div class="pricing-popular">PRICE OF A COFFEE ☕</div>
+          <h3>Ozonetech Premium</h3>
+          <p>Get full unrestricted enterprise-level app building power.</p>
+          <div class="pricing-price">
+            <span class="amount">₹99</span>
+            <span class="period">/ year</span>
+          </div>
+          <ul class="pricing-features">
+            <li><i class="fas fa-check"></i> Uncapped Form Submissions</li>
+            <li><i class="fas fa-check"></i> Full Offline Syncing Engine</li>
+            <li><i class="fas fa-check"></i> 10 domain templates (Inventory, CRM, HR)</li>
+            <li><i class="fas fa-check"></i> Dynamic Localization/Translations</li>
+            <li><i class="fas fa-check"></i> Real-time Google Sheets database link</li>
+            <li><i class="fas fa-check"></i> Visual AppSheet mode with tab structures</li>
+            <li class="disabled"><i class="fas fa-times"></i> Hidden setup fees</li>
+          </ul>
+          <button class="btn btn-primary" style="width: 100%;" id="pricing-checkout-btn" disabled>Unlock Premium
+            (Currently Disabled)</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- Double Forms: Contact Us (sends to  @gmail.com) and Feedback Queries Form -->
+    <section class="forms-section" id="contact">
+      <div class="forms-grid">
+        <!-- Contact Form -->
+        <article class="form-panel glass-panel" id="contact-form-panel">
+          <h3>Inquire Ozonetech</h3>
+          <p>Have a custom requirement? Fill out the form, and we will email you back immediately at
+            <strong>ozonetech.co@gmail.com</strong>.
+          </p>
+          <form id="contact-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="contact-name" class="form-label">Full Name</label>
+                <input type="text" id="contact-name" class="form-input" placeholder="e.g. John Doe" required>
+              </div>
+              <div class="form-group">
+                <label for="contact-email" class="form-label">Email Address</label>
+                <input type="email" id="contact-email" class="form-input" placeholder="e.g. john@company.com" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="contact-subject" class="form-label">Inquiry Subject</label>
+              <input type="text" id="contact-subject" class="form-input" placeholder="e.g. Enterprise Onboarding"
+                required>
+            </div>
+            <div class="form-group">
+              <label for="contact-message" class="form-label">Your Message</label>
+              <textarea id="contact-message" class="form-input" placeholder="Tell us how we can help..."
+                required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;" id="btn-submit-contact">Send
+              Message</button>
+          </form>
+        </article>
+
+        <!-- Feedback & Review Form -->
+        <article class="form-panel glass-panel" id="feedback-form-panel">
+          <h3>Publish Your Review</h3>
+          <p>Rate Ozonetech and leave your review! Submissions write directly to Firestore and update the review
+            carousel in real-time.</p>
+          <form id="feedback-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="feedback-name" class="form-label">Your Name</label>
+                <input type="text" id="feedback-name" class="form-input" placeholder="e.g. Sarah Connor" required>
+              </div>
+              <div class="form-group">
+                <label for="feedback-email" class="form-label">Your Email</label>
+                <input type="email" id="feedback-email" class="form-input" placeholder="e.g. sarah@cyber.com" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Star Rating</label>
+              <div class="star-selector" id="star-rating-selector">
+                <i class="fas fa-star active" data-value="1"></i>
+                <i class="fas fa-star active" data-value="2"></i>
+                <i class="fas fa-star active" data-value="3"></i>
+                <i class="fas fa-star active" data-value="4"></i>
+                <i class="fas fa-star active" data-value="5"></i>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="feedback-comment" class="form-label">Review Comment</label>
+              <textarea id="feedback-comment" class="form-input" placeholder="What was your experience using Ozonetech?"
+                required></textarea>
+            </div>
+            <button type="submit" class="btn btn-secondary" style="width: 100%;" id="btn-submit-feedback">Submit
+              Review</button>
+          </form>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Checkout/Stripe/Razorpay Simulator Modal -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal-content glass-panel checkout-modal">
+      <button class="modal-close" id="btn-close-checkout"><i class="fas fa-times"></i></button>
+      <h3 style="margin-bottom:0.5rem; text-align:center;"><i class="fas fa-lock" style="color:var(--accent);"></i>
+        Secured Checkout</h3>
+      <p style="font-size:0.85rem; text-align:center; margin-bottom:1.5rem;">Simulate paying for Ozonetech Premium (₹99
+        / year)</p>
+
+      <!-- Credit Card Mockup -->
+      <div class="card-mockup">
+        <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:2rem;">
+          <i class="fas fa-sim-card" style="font-size:1.75rem; color:#facc15;"></i>
+          <span style="font-weight:700; font-family:var(--font-display); font-size:1.1rem; color:#fff;">Ozonetech</span>
+        </div>
+        <div style="font-size:1.1rem; font-family:monospace; color:#fff; letter-spacing:0.15em; margin-bottom:1rem;">
+          •••• •••• •••• 4321</div>
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
+          <div>
+            <div style="text-transform:uppercase; font-size:0.55rem; color:var(--text-muted);">Card Holder</div>
+            <div style="font-weight:600; color:#fff;" id="holder-preview">OZONETECH MEMBER</div>
+          </div>
+          <div>
+            <div style="text-transform:uppercase; font-size:0.55rem; color:var(--text-muted);">Expiry</div>
+            <div style="font-weight:600; color:#fff;">12 / 29</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulated Fields -->
+      <form id="checkout-simulator-form">
+        <div class="form-group">
+          <label for="card-name" class="form-label">Cardholder Name</label>
+          <input type="text" id="card-name" class="form-input" placeholder="e.g. Basava S K" required
+            oninput="document.getElementById('holder-preview').innerText = this.value.toUpperCase() || 'OZONETECH MEMBER'">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Card Number</label>
+          <div style="position:relative;">
+            <input type="text" class="form-input" placeholder="4000 1234 5678 4321" required
+              style="padding-left: 2.75rem;">
+            <i class="far fa-credit-card"
+              style="position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--text-muted);"></i>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Expiry Date</label>
+            <input type="text" class="form-input" placeholder="MM/YY" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">CVC Code</label>
+            <input type="password" class="form-input" placeholder="•••" required maxlength="3">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;" disabled><i
+            class="fas fa-shield-halved"></i> Pay ₹99 / Year Now (Disabled)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Privacy Policy Popup Modal -->
+  <div class="modal-overlay" id="privacy-modal">
+    <div class="modal-content glass-panel" style="max-width: 680px;">
+      <button class="modal-close" id="btn-close-privacy"><i class="fas fa-times"></i></button>
+      <h3 style="margin-bottom:1rem; text-align:center;"><i class="fas fa-shield-halved"
+          style="color:var(--secondary);"></i> Privacy & Security Policies</h3>
+
+      <div
+        style="max-height: 400px; overflow-y: auto; padding-right:1rem; font-size:0.85rem; color:var(--text-muted); display:flex; flex-direction:column; gap:1rem;">
+        <h4 style="color:#fff;">1. Information We Collect</h4>
+        <p>Ozonetech collects custom database submissions, text signatures, media assets, and form setup models
+          configured by users. We do not inspect, distribute, or leverage content saved within private form containers.
+        </p>
+
+        <h4 style="color:#fff;">2. Database Architecture & Google Sheets</h4>
+        <p>All transactional data and submission logs submitted by field operators are written directly to the target
+          creator's Google Sheets account or private Firestore database using standard secure API protocols. Ozonetech
+          does not store submission databases on separate internal web servers.</p>
+
+        <h4 style="color:#fff;">3. Data Security</h4>
+        <p>We leverage industry-grade Firebase Firestore security rules, client-side encryption caches, and SSL
+          protocols. Payment information is securely isolated using certified processors (Stripe/Razorpay equivalents),
+          and no card credentials reach our backend.</p>
+
+        <h4 style="color:#fff;">4. Cookies and Web Analytics</h4>
+        <p>We use session cookies and local storage tokens to preserve user branding choices, language preferences,
+          offline sync queues, and validation hashes.</p>
+
+        <h4 style="color:#fff;">5. Customer Inquiries</h4>
+        <p>For custom security audits, GDPR removals, or enterprise licensing, users can directly contact our
+          administrator inbox at <strong>ozonetech.co@gmail.com</strong> or submit an inquiry using our web contact
+          forms.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pulsing Floating WhatsApp button linked to 6361174126 -->
+  <a href="https://wa.me/916361174126?text=Hi%20Ozonetech,%20I'm%20interested%20in%20your%20No-Code%20Form%20Builder!"
+    target="_blank" class="whatsapp-float" id="whatsapp-floating-action" aria-label="Chat with Ozonetech on WhatsApp">
+    <i class="fab fa-whatsapp"></i>
+  </a>
+
+  <!-- Full-screen Dynamic Flutter Bootstrapping Screen -->
+  <div id="flutter-loading-overlay">
+    <div class="spinner"></div>
+    <h2 style="font-family:var(--font-display); color:#fff; font-weight:700; text-align:center;">Launching Ozonetech
+      Studio...</h2>
+    <p style="color:var(--text-muted); font-size:0.9rem; text-align:center; max-width:320px;">Deferred-loading the
+      Flutter Web engine securely. Please hold on.</p>
+  </div>
+
+  <!-- Footer Section -->
+  <footer>
+    <div class="footer-layout">
+      <span class="footer-copy">&copy; 2026 Ozonetech. All rights reserved. Managed globally.</span>
+      <ul class="footer-links">
+        <li><a class="privacy-link" id="footer-privacy-btn">Privacy Policies</a></li>
+        <li><a class="trigger-flutter-boot" id="footer-login-btn">Studio Login</a></li>
+        <li><a href="mailto:ozonetech.co@gmail.com">ozonetech.co@gmail.com</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- Firebase & Controller Scripts -->
+  <script type="module" src="landing_app.js"></script>
+
 </body>
+
 </html>

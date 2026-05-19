@@ -1,0 +1,133 @@
+Analyzing form_builder_admin...                                 
+
+   info • Don't invoke 'print' in production code • lib/controllers/data_dashboard_controller.dart:79:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/data_dashboard_controller.dart:180:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/data_dashboard_controller.dart:197:7 • avoid_print
+warning • Unnecessary cast • lib/controllers/form_builder_controller.dart:22:50 • unnecessary_cast
+   info • The 'if' statement could be replaced by a null-aware assignment • lib/controllers/language_controller.dart:43:5 • prefer_conditional_assignment
+   info • Don't invoke 'print' in production code • lib/controllers/submission_controller.dart:60:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/controllers/submission_controller.dart:74:7 • avoid_print
+warning • The value of the local variable 'isPremium' isn't used • lib/controllers/submission_controller.dart:91:20 • unused_local_variable
+   info • Don't invoke 'print' in production code • lib/controllers/submission_controller.dart:153:7 • avoid_print
+warning • The value of the local variable 'isPremium' isn't used • lib/controllers/submission_controller.dart:176:15 • unused_local_variable
+   info • Don't invoke 'print' in production code • lib/controllers/submission_controller.dart:210:9 • avoid_print
+warning • Unused import: 'dart:convert' • lib/models/storage_config_model.dart:1:8 • unused_import
+warning • Unused import: 'dart:convert' • lib/models/submission_model.dart:1:8 • unused_import
+   info • Don't invoke 'print' in production code • lib/services/data_fetch_service.dart:29:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/dynamic_translation_service.dart:62:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/offline_sync_service.dart:34:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/offline_sync_service.dart:73:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/offline_sync_service.dart:103:7 • avoid_print
+   info • Statements in an if should be enclosed in a block • lib/services/storage_integration_service.dart:137:105 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/storage_integration_service.dart:138:49 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/storage_integration_service.dart:139:80 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/storage_integration_service.dart:140:80 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/services/storage_integration_service.dart:141:49 • curly_braces_in_flow_control_structures
+   info • Don't invoke 'print' in production code • lib/services/storage_integration_service.dart:164:13 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/storage_integration_service.dart:208:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/storage_integration_service.dart:239:7 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/storage_integration_service.dart:262:8 • avoid_print
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/admin/branding_settings_page.dart:94:49 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/admin/branding_settings_page.dart:176:54 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/admin/storage_settings_page.dart:225:49 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/admin/submissions_viewer.dart:9:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/admin/submissions_viewer.dart:73:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/admin/submissions_viewer.dart:79:56 • deprecated_member_use
+   info • Unnecessary use of 'toList' in a spread • lib/ui/admin/submissions_viewer.dart:124:33 • unnecessary_to_list_in_spreads
+   info • Parameter 'key' could be a super parameter • lib/ui/auth/login_page.dart:10:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:86:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:87:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:91:55 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:92:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:97:56 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:97:99 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:147:73 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/auth/login_page.dart:173:73 • deprecated_member_use
+warning • Unused import: '../preview/standard_preview.dart' • lib/ui/builder/form_builder_page.dart:8:8 • unused_import
+warning • Unused import: '../preview/typeform_preview.dart' • lib/ui/builder/form_builder_page.dart:9:8 • unused_import
+   info • Parameter 'key' could be a super parameter • lib/ui/builder/form_builder_page.dart:14:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/builder/form_canvas.dart:7:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/builder/form_canvas.dart:28:43 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/builder/properties_panel.dart:8:9 • use_super_parameters
+   info • Unnecessary use of 'toList' in a spread • lib/ui/builder/properties_panel.dart:144:24 • unnecessary_to_list_in_spreads
+   info • Unnecessary use of 'toList' in a spread • lib/ui/builder/properties_panel.dart:179:24 • unnecessary_to_list_in_spreads
+   info • Parameter 'key' could be a super parameter • lib/ui/builder/sidebar_tools.dart:9:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/dashboard/dashboard_page.dart:20:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/dashboard_page.dart:154:50 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/dashboard_page.dart:154:92 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/dashboard/data_dashboard_page.dart:11:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:192:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:192:85 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:202:85 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:202:126 • deprecated_member_use
+   info • Use interpolation to compose strings and values • lib/ui/dashboard/data_dashboard_page.dart:216:29 • prefer_interpolation_to_compose_strings
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:236:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:236:84 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:310:48 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/data_dashboard_page.dart:310:90 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/dashboard/template_selection_page.dart:10:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/dashboard/template_selection_page.dart:91:55 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_dashboard.dart:17:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/mobile/mobile_dashboard.dart:170:57 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:23:9 • use_super_parameters
+warning • The '!' will have no effect because the receiver can't be null • lib/ui/mobile/mobile_form_filler.dart:93:29 • unnecessary_non_null_assertion
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/mobile/mobile_form_filler.dart:185:49 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/mobile/mobile_form_filler.dart:187:68 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/mobile/mobile_form_filler.dart:214:41 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:492:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:588:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:626:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:667:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:702:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:883:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:1013:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:1075:9 • use_super_parameters
+   info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion • lib/ui/mobile/mobile_form_filler.dart:1097:34 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:1115:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_form_filler.dart:1154:9 • use_super_parameters
+   info • Don't use 'BuildContext's across async gaps • lib/ui/mobile/mobile_form_filler.dart:1172:40 • use_build_context_synchronously
+   info • Parameter 'key' could be a super parameter • lib/ui/mobile/mobile_history_page.dart:14:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/mobile/mobile_history_page.dart:108:53 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/premium/upgrade_page.dart:11:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/premium/upgrade_page.dart:151:47 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/premium/upgrade_page.dart:164:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/premium/upgrade_page.dart:213:60 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/premium/upgrade_page.dart:262:35 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/appsheet_preview.dart:12:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:16:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/preview/standard_preview.dart:150:45 • deprecated_member_use
+   info • Unnecessary use of 'toList' in a spread • lib/ui/preview/standard_preview.dart:162:70 • unnecessary_to_list_in_spreads
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:427:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:456:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:547:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:577:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:609:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:644:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:825:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:959:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:994:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:1059:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:1109:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:1151:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:1174:9 • use_super_parameters
+   info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion • lib/ui/preview/standard_preview.dart:1196:34 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:1214:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/standard_preview.dart:1248:9 • use_super_parameters
+   info • Don't use 'BuildContext's across async gaps • lib/ui/preview/standard_preview.dart:1266:40 • use_build_context_synchronously
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:11:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:496:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:534:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:625:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:655:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:690:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:746:9 • use_super_parameters
+   info • 'value' is deprecated and shouldn't be used. Use component accessors like .r or .g, or toARGB32 for an explicit conversion • lib/ui/preview/typeform_preview.dart:769:34 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:788:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/preview/typeform_preview.dart:824:9 • use_super_parameters
+   info • Don't use 'BuildContext's across async gaps • lib/ui/preview/typeform_preview.dart:843:40 • use_build_context_synchronously
+   info • Parameter 'key' could be a super parameter • lib/ui/super_admin/super_admin_dashboard.dart:12:9 • use_super_parameters
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/super_admin/super_admin_dashboard.dart:184:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/ui/super_admin/super_admin_dashboard.dart:288:42 • deprecated_member_use
+   info • Parameter 'key' could be a super parameter • lib/ui/widgets/dynamic_translatable_text.dart:13:9 • use_super_parameters
+   info • Parameter 'key' could be a super parameter • lib/ui/widgets/language_selector.dart:8:9 • use_super_parameters
+

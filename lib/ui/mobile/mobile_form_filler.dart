@@ -268,14 +268,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
               DynamicTranslatableText(question.description, style: TextStyle(color: Colors.grey.shade500, fontSize: 13, height: 1.4)),
             ],
             const SizedBox(height: 20),
-            _buildInputForType(question),
+            _buildInputForType(question, isDark),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInputForType(QuestionModel question) {
+  Widget _buildInputForType(QuestionModel question, bool isDark) {
     switch (question.type) {
       case QuestionType.show:
         return const SizedBox.shrink();
@@ -286,12 +286,13 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.phone:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
@@ -303,13 +304,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.longText:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           maxLines: 4,
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
           onChanged: (val) => _answers[question.id] = val,
@@ -318,13 +320,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.url:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             prefixIcon: const Icon(Icons.link),
             hintText: 'https://',
             isDense: true,
@@ -336,13 +339,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.decimal:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             prefixIcon: const Icon(Icons.money),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -353,13 +357,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.price:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             prefixText: '\$ ',
             prefixStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             isDense: true,
@@ -371,13 +376,14 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.percent:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             suffixText: '%',
             suffixStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             isDense: true,
@@ -430,14 +436,16 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       case QuestionType.dropdown:
         return DropdownButtonFormField<String>(
           value: _answers[question.id]?.toString(),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16),
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: _brandingController.themeColor, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
+          dropdownColor: isDark ? const Color(0xFF334155) : Colors.white,
           items: question.options.map((opt) => DropdownMenuItem(value: opt.value, child: DynamicTranslatableText(opt.label))).toList(),
           onChanged: (val) {
              if (val != null) setState(() => _answers[question.id] = val);
@@ -505,10 +513,13 @@ class _MobileFormFillerState extends State<MobileFormFiller> {
       default:
         return TextField(
           controller: _getController(question.id),
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             border: const OutlineInputBorder(),
             hintText: 'Input for ${question.type.name}',
             isDense: true,
+            filled: true,
+            fillColor: isDark ? const Color(0xFF334155) : Colors.grey.shade50,
           ),
           onChanged: (val) => _answers[question.id] = val,
         );
