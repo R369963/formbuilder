@@ -6,6 +6,7 @@ import '../../controllers/data_dashboard_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../models/form_models.dart';
 import 'dart:math';
+import 'package:url_launcher/url_launcher.dart';
 
 class DataDashboardPage extends StatelessWidget {
   const DataDashboardPage({Key? key}) : super(key: key);
@@ -181,6 +182,15 @@ class DataDashboardPage extends StatelessWidget {
       return const Center(child: Text('No submissions found.'));
     }
 
+    final form = controller.selectedForm.value;
+    if (form == null) return const SizedBox.shrink();
+
+    // Extract all questions to create columns
+    List<QuestionModel> allQuestions = [];
+    for (var section in form.sections) {
+      allQuestions.addAll(section.questions.where((q) => q.type != QuestionType.show));
+    }
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -205,17 +215,94 @@ class DataDashboardPage extends StatelessWidget {
           columns: [
             DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
             DataColumn(label: Text('User ID', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
-            DataColumn(label: Text('Answers Preview', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
+            ...allQuestions.map((q) => DataColumn(
+              label: Text(
+                q.title.isEmpty ? 'Question' : q.title,
+                style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)),
+              ),
+            )),
           ],
           rows: controller.formSubmissions.map((sub) {
             final dateStr = DateFormat('yyyy-MM-dd HH:mm').format(sub.createdAt);
-            final answersStr = sub.answers.entries.take(3).map((e) => '${e.key}: ${e.value}').join(', ');
             
-            return DataRow(cells: [
+            List<DataCell> cells = [
               DataCell(Text(dateStr, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
-              DataCell(Text(sub.userId.substring(0, min(sub.userId.length, 8)) + '...', style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
-              DataCell(Text(answersStr, overflow: TextOverflow.ellipsis, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
-            ]);
+              DataCell(Text(sub.userId.length > 8 ? '${sub.userId.substring(0, 8)}...' : sub.userId, style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500))),
+            ];
+
+            for (var question in allQuestions) {
+              final answer = sub.answers[question.id];
+              final ansStr = answer?.toString() ?? '-';
+              
+              Widget cellContent = Text(
+                ansStr,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500),
+              );
+
+              if (answer != null && ansStr.isNotEmpty && ansStr != '-') {
+                if (question.type == QuestionType.email) {
+                  final isValidEmail = ansStr.contains('@') && (ansStr.contains('.com') || ansStr.contains('.co'));
+                  if (isValidEmail) {
+                    cellContent = InkWell(
+                      onTap: () => launchUrl(Uri.parse('mailto:$ansStr')),
+                      child: Text(
+                        ansStr,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: TextStyle(color: Colors.blue.shade400, fontWeight: FontWeight.w500, decoration: TextDecoration.underline, decorationColor: Colors.blue.shade400),
+                      ),
+                    );
+                  }
+                } else if (question.type == QuestionType.phone) {
+                  final digitOnly = ansStr.replaceAll(RegExp(r"\D"), "");
+                  final isValidPhone = digitOnly.length == 10;
+                  
+                  if (isValidPhone) {
+                    cellContent = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            ansStr,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: isDark ? Colors.grey.shade300 : Colors.black87, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () => launchUrl(Uri.parse('tel:$ansStr')),
+                          child: Icon(Icons.phone, size: 16, color: Colors.blue.shade400),
+                        ),
+                        const SizedBox(width: 6),
+                        InkWell(
+                          onTap: () => launchUrl(Uri.parse('sms:$ansStr')),
+                          child: Icon(Icons.message, size: 16, color: Colors.green.shade500),
+                        ),
+                        const SizedBox(width: 6),
+                        InkWell(
+                          onTap: () {
+                            final cleanPhone = ansStr.replaceAll(RegExp(r"[^\d+]"), "");
+                            launchUrl(Uri.parse('https://wa.me/$cleanPhone'), mode: LaunchMode.externalApplication);
+                          },
+                          child: Icon(Icons.chat, size: 16, color: Colors.teal.shade500),
+                        ),
+                      ],
+                    );
+                  }
+                }
+              }
+
+              cells.add(DataCell(
+                Container(
+                  constraints: const BoxConstraints(maxWidth: 250),
+                  child: cellContent,
+                ),
+              ));
+            }
+
+            return DataRow(cells: cells);
           }).toList(),
         ),
       ),

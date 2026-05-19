@@ -66,12 +66,14 @@ class _BrandingSettingsPageState extends State<BrandingSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Company Branding', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.blue.shade900,
+        title: Text('Company Branding', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.blue.shade900)),
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        foregroundColor: isDark ? Colors.white : Colors.blue.shade900,
         elevation: 1,
         actions: [
           IconButton(
@@ -88,9 +90,10 @@ class _BrandingSettingsPageState extends State<BrandingSettingsPage> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
+                border: isDark ? Border.all(color: const Color(0xFF334155)) : null,
+                boxShadow: isDark ? null : [
                   BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
                 ],
               ),
@@ -101,55 +104,59 @@ class _BrandingSettingsPageState extends State<BrandingSettingsPage> {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
-                        child: Icon(Icons.palette, color: Colors.blue.shade700, size: 28),
+                        decoration: BoxDecoration(color: isDark ? Colors.blue.shade900.withOpacity(0.3) : Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
+                        child: Icon(Icons.palette, color: isDark ? Colors.blue.shade400 : Colors.blue.shade700, size: 28),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('White-label Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                            Text('White-label Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
                             const SizedBox(height: 4),
-                            Text('Customize what your end-users see.', style: TextStyle(color: Colors.grey.shade600)),
+                            Text('Customize what your end-users see.', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600)),
                           ],
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 32),
-                  const Text('Company Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('Company Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : Colors.black87)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _companyNameController,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       hintText: 'e.g. Acme Corp',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      hintStyle: TextStyle(color: isDark ? Colors.grey.shade500 : Colors.grey.shade400),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
                       filled: true,
-                      fillColor: Colors.grey.shade50,
+                      fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Text('Logo URL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('Logo URL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : Colors.black87)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _logoUrlController,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                     decoration: InputDecoration(
                       hintText: 'https://example.com/logo.png',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      hintStyle: TextStyle(color: isDark ? Colors.grey.shade500 : Colors.grey.shade400),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
                       filled: true,
-                      fillColor: Colors.grey.shade50,
+                      fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text('Provide a public image URL to display as your app icon.', style: TextStyle(color: Colors.grey.shade500, fontSize: 13)),
+                  Text('Provide a public image URL to display as your app icon.', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade500, fontSize: 13)),
                   
                   const SizedBox(height: 32),
-                  const Text('Theme Color', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text('Theme Color', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : Colors.black87)),
                   const SizedBox(height: 16),
                   Wrap(
                     spacing: 16,

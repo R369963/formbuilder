@@ -18,6 +18,9 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController(text: 'admin@company.com');
   final _passwordController = TextEditingController(text: 'admin123');
   final AuthController _authController = Get.put(AuthController());
+  
+  bool _obscurePassword = true;
+  bool _isLoading = false;
 
   void _login() async {
     final email = _emailController.text.trim();
@@ -28,8 +31,15 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    setState(() => _isLoading = true);
+    
     await _authController.login(email, password);
     final user = _authController.currentUser.value;
+    
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+    
     if (user != null) {
       if (user.isSuperAdmin) {
         Get.offAll(() => const SuperAdminDashboard());
@@ -233,7 +243,7 @@ class _LoginPageState extends State<LoginPage> {
                         const SizedBox(height: 20),
                         TextField(
                           controller: _passwordController,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           style: TextStyle(
                             color: isDark ? Colors.white : Colors.black87,
                           ),
@@ -251,6 +261,17 @@ class _LoginPageState extends State<LoginPage> {
                                   isDark
                                       ? Colors.grey.shade400
                                       : Colors.grey.shade500,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
                             ),
                             filled: true,
                             fillColor:
@@ -293,7 +314,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 32),
                         ElevatedButton(
-                          onPressed: _login,
+                          onPressed: _isLoading ? null : _login,
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(double.infinity, 58),
                             backgroundColor: Colors.indigo.shade600,
@@ -303,14 +324,20 @@ class _LoginPageState extends State<LoginPage> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                          child: Text(
-                            'sign_in'.tr,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
+                          child: _isLoading 
+                            ? const SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : Text(
+                                'sign_in'.tr,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
                         ),
                         const SizedBox(height: 24),
                       ],

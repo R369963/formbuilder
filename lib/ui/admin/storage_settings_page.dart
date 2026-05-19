@@ -24,102 +24,283 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
   final TextEditingController _appsScriptUrlController = TextEditingController();
 
   final String _appsScriptCode = '''
-function doPost(e) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var data = JSON.parse(e.postData.contents);
-    
-    // Sanitize sheet name: Google Sheets doesn't allow: / \\ ? * : [ ]
-    // Also max length is 31 characters
-    var rawName = data.formName || "Submissions";
-    var sheetName = rawName.replace(/[\\/\\?\\*\\:\\[\\]]/g, "_").substring(0, 31);
-    
-    var sheet = ss.getSheetByName(sheetName);
-    if (!sheet) {
-      sheet = ss.insertSheet(sheetName);
-    }
-    
-    // Replace with your Google Drive Folder ID for file uploads.
-    var driveFolderId = "YOUR_DRIVE_FOLDER_ID_HERE"; 
-    var folder;
-    try {
-      if (driveFolderId && driveFolderId !== "YOUR_DRIVE_FOLDER_ID_HERE") {
-        folder = DriveApp.getFolderById(driveFolderId);
-      } else {
-        folder = DriveApp.getRootFolder();
-      }
-    } catch(e) {
-      folder = DriveApp.getRootFolder();
-    }
-    
-    var processedAnswers = {};
-    for (var key in data.answers) {
-      var answerValue = data.answers[key].toString();
-      
-      if (answerValue.startsWith("data:") && answerValue.indexOf(";base64,") !== -1) {
-        var mimeType = answerValue.split(";")[0].split(":")[1];
-        var base64Data = answerValue.split(",")[1];
-        
-        var extension = "";
-        if (mimeType === "image/jpeg") extension = ".jpg";
-        else if (mimeType === "image/png") extension = ".png";
-        else if (mimeType === "video/mp4") extension = ".mp4";
-        else if (mimeType === "application/pdf") extension = ".pdf";
-        else if (mimeType === "audio/m4a" || mimeType === "audio/mp4") extension = ".m4a";
-        
-        var blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, "UploadedFile_" + key + extension);
-        var driveFile = folder.createFile(blob);
-        processedAnswers[key] = driveFile.getUrl(); 
-      } else {
-        processedAnswers[key] = answerValue;
-      }
-    }
-    
-    // Create a flat row object
-    var rowObject = {};
-    rowObject["Timestamp"] = new Date().toLocaleString();
-    if (data.userId) rowObject["User ID"] = data.userId;
-    
-    // Add all processed answers
-    for (var key in processedAnswers) {
-       rowObject[key] = processedAnswers[key];
-    }
-    
-    // Write to columns based on headers
-    var lastCol = sheet.getLastColumn();
-    var headers = [];
-    if (lastCol > 0) {
-      headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-    }
-    
-    // Initialize headers if empty
-    if (headers.length === 0 || (headers.length === 1 && headers[0] === "")) {
-       headers = Object.keys(rowObject);
-       if (headers.length > 0) {
-         sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-       }
-    }
-    
-    // Append missing headers
-    for (var key in rowObject) {
-       if (headers.indexOf(key) === -1) {
-          headers.push(key);
-          sheet.getRange(1, headers.length).setValue(key);
-       }
-    }
-    
-    // Build the row array
-    var rowData = [];
-    for (var i = 0; i < headers.length; i++) {
-       rowData.push(rowObject[headers[i]] || "");
-    }
-    
-    sheet.appendRow(rowData);
-    
-    return ContentService.createTextOutput(JSON.stringify({"status": "success", "sheet": sheetName})).setMimeType(ContentService.MimeType.JSON);
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({"status": "error", "message": error.toString()})).setMimeType(ContentService.MimeType.JSON);
-  }
+ function doPost(e) {
+ try {
+
+
+   // Validate request
+   if (!e || !e.postData || !e.postData.contents) {
+     throw new Error("No POST data received");
+   }
+
+
+   var ss = SpreadsheetApp.getActiveSpreadsheet();
+   var data = JSON.parse(e.postData.contents);
+
+
+   // Safe sheet name
+   var rawSheetName = data.formName || "Submissions";
+   var sheetName = rawSheetName
+     .replace(/[\/\\\?\*\:\[\]]/g, "_")
+     .substring(0, 31);
+
+
+   var sheet = ss.getSheetByName(sheetName);
+
+
+   // Auto create sheet
+   if (!sheet) {
+     sheet = ss.insertSheet(sheetName);
+   }
+
+
+   // Replace with your Google Drive Folder ID
+   var driveFolderId = "Google Drive Folder ID HERE";
+   var folder = DriveApp.getFolderById(driveFolderId);
+
+
+   var processedAnswers = {};
+
+
+   for (var key in data.answers) {
+
+
+     var answerValue = data.answers[key];
+
+
+     if (answerValue === null || answerValue === undefined) {
+       processedAnswers[key] = "";
+       continue;
+     }
+
+
+     answerValue = answerValue.toString();
+
+
+     // Handle Base64 file upload
+     if (
+       answerValue.startsWith("data:") &&
+       answerValue.indexOf(";base64,") !== -1
+     ) {
+
+
+       var mimeType = answerValue.split(";")[0].split(":")[1];
+       var base64Data = answerValue.split(",")[1];
+
+
+       var blob = Utilities.newBlob(
+         Utilities.base64Decode(base64Data),
+         mimeType,
+         "UploadedFile_" + key
+       );
+
+
+       var driveFile = folder.createFile(blob);
+
+
+       processedAnswers[key] = driveFile.getUrl();
+
+
+     } else {
+
+
+       processedAnswers[key] = answerValue;
+     }
+   }
+
+
+   // Create row object
+   var rowObject = {};
+
+
+   // Add timestamp
+   rowObject["Timestamp"] = new Date();
+
+
+   if (data.formName) {
+     rowObject["Form Name"] = data.formName;
+   }
+
+
+   // Add answers
+   for (var key in processedAnswers) {
+     rowObject[key] = processedAnswers[key];
+   }
+
+
+   // Get existing headers
+   var lastCol = sheet.getLastColumn();
+   var headers = [];
+
+
+   if (lastCol > 0) {
+     headers = sheet
+       .getRange(1, 1, 1, lastCol)
+       .getValues()[0];
+   }
+
+
+   // Initialize headers
+   if (
+     headers.length === 0 ||
+     (headers.length === 1 && headers[0] === "")
+   ) {
+
+
+     headers = Object.keys(rowObject);
+
+
+     if (headers.length > 0) {
+       sheet
+         .getRange(1, 1, 1, headers.length)
+         .setValues([headers]);
+     }
+   }
+
+
+   // Add missing headers dynamically
+   for (var key in rowObject) {
+
+
+     if (headers.indexOf(key) === -1) {
+
+
+       headers.push(key);
+
+
+       sheet
+         .getRange(1, headers.length)
+         .setValue(key);
+     }
+   }
+
+
+   // Create row data
+   var rowData = [];
+
+
+   for (var i = 0; i < headers.length; i++) {
+     rowData.push(rowObject[headers[i]] || "");
+   }
+
+
+   // Append row
+   sheet.appendRow(rowData);
+
+
+   return ContentService
+     .createTextOutput(JSON.stringify({
+       status: "success",
+       sheet: sheetName
+     }))
+     .setMimeType(ContentService.MimeType.JSON);
+
+
+ } catch (error) {
+
+
+   Logger.log(error);
+
+
+   return ContentService
+     .createTextOutput(JSON.stringify({
+       status: "error",
+       message: error.toString()
+     }))
+     .setMimeType(ContentService.MimeType.JSON);
+ }
+}
+
+
+function doGet(e) {
+
+
+ try {
+
+
+   var formId = e.parameter.formId;
+
+
+   var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+
+   var sheet = ss.getSheetByName(formId) || ss.getSheets()[0];
+
+
+   if (!sheet) {
+     throw new Error("Sheet not found");
+   }
+
+
+   var data = sheet.getDataRange().getValues();
+
+
+   if (data.length === 0) {
+     return ContentService
+       .createTextOutput(JSON.stringify([]))
+       .setMimeType(ContentService.MimeType.JSON);
+   }
+
+
+   var headers = data[0];
+
+
+   var jsonData = [];
+
+
+   for (var i = 1; i < data.length; i++) {
+
+
+     var row = data[i];
+
+
+     var record = {};
+
+
+     for (var j = 0; j < headers.length; j++) {
+
+
+       var header = headers[j];
+
+
+       var value = row[j];
+
+
+       record[header] = value;
+     }
+
+
+     // Filter by formId if needed
+     if (
+       !formId ||
+       record.formId === formId ||
+       !record.formId
+     ) {
+
+
+       jsonData.push(record);
+     }
+   }
+
+
+   return ContentService
+     .createTextOutput(JSON.stringify(jsonData))
+     .setMimeType(ContentService.MimeType.JSON);
+
+
+ } catch (error) {
+
+
+   Logger.log(error);
+
+
+   return ContentService
+     .createTextOutput(JSON.stringify({
+       status: "error",
+       message: error.toString()
+     }))
+     .setMimeType(ContentService.MimeType.JSON);
+ }
 }''';
 
   // Supabase Controllers
@@ -197,12 +378,14 @@ function doPost(e) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Storage Settings', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.blue.shade900,
+        title: Text('Storage Settings', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.blue.shade900)),
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        foregroundColor: isDark ? Colors.white : Colors.blue.shade900,
         elevation: 1,
         actions: [
           IconButton(
@@ -219,9 +402,10 @@ function doPost(e) {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
+                border: isDark ? Border.all(color: const Color(0xFF334155)) : null,
+                boxShadow: isDark ? null : [
                   BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
                 ],
               ),
@@ -232,17 +416,17 @@ function doPost(e) {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
-                        child: Icon(Icons.storage, color: Colors.blue.shade700, size: 28),
+                        decoration: BoxDecoration(color: isDark ? Colors.blue.shade900.withOpacity(0.3) : Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
+                        child: Icon(Icons.storage, color: isDark ? Colors.blue.shade400 : Colors.blue.shade700, size: 28),
                       ),
                       const SizedBox(width: 16),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Data Storage Backend', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                            SizedBox(height: 4),
-                            Text('Choose where submitted forms and files should be stored.', style: TextStyle(color: Colors.grey)),
+                            Text('Data Storage Backend', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+                            const SizedBox(height: 4),
+                            Text('Choose where submitted forms and files should be stored.', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey)),
                           ],
                         ),
                       ),
@@ -251,13 +435,16 @@ function doPost(e) {
                   const SizedBox(height: 24),
                   DropdownButtonFormField<StorageType>(
                     value: _selectedType,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16),
+                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
                     decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
                       labelText: 'Storage Type',
+                      labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
                       filled: true,
-                      fillColor: Colors.grey.shade50,
+                      fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
                     ),
                     items: StorageType.values.map((type) {
                       return DropdownMenuItem(
@@ -270,22 +457,22 @@ function doPost(e) {
                     },
                   ),
                   const SizedBox(height: 32),
-                  if (_selectedType == StorageType.googleSheets) _buildGoogleFields(),
-                  if (_selectedType == StorageType.supabase) _buildSupabaseFields(),
-                  if (_selectedType == StorageType.customFirebase) _buildCustomFirebaseFields(),
+                  if (_selectedType == StorageType.googleSheets) _buildGoogleFields(isDark),
+                  if (_selectedType == StorageType.supabase) _buildSupabaseFields(isDark),
+                  if (_selectedType == StorageType.customFirebase) _buildCustomFirebaseFields(isDark),
                   if (_selectedType == StorageType.defaultFirebase) 
                     Container(
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
-                        color: Colors.green.shade50,
+                        color: isDark ? Colors.green.withOpacity(0.1) : Colors.green.shade50,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.green.shade200)
+                        border: Border.all(color: isDark ? Colors.green.shade800 : Colors.green.shade200)
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.check_circle, color: Colors.green.shade700),
+                          Icon(Icons.check_circle, color: isDark ? Colors.green.shade400 : Colors.green.shade700),
                           const SizedBox(width: 12),
-                          Expanded(child: Text('Data will be stored securely in the default platform database.', style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.w500))),
+                          Expanded(child: Text('Data will be stored securely in the default platform database.', style: TextStyle(color: isDark ? Colors.green.shade300 : Colors.green.shade800, fontWeight: FontWeight.w500))),
                         ],
                       ),
                     ),
@@ -314,31 +501,31 @@ function doPost(e) {
     );
   }
 
-  Widget _buildGoogleFields() {
+  Widget _buildGoogleFields(bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Google Sheets Integration (No Auth)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text('Google Sheets Integration (No Auth)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.shade100)),
+          decoration: BoxDecoration(color: isDark ? Colors.blue.shade900.withOpacity(0.2) : Colors.blue.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: isDark ? Colors.blue.shade800 : Colors.blue.shade100)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                  Icon(Icons.info_outline, color: isDark ? Colors.blue.shade400 : Colors.blue.shade700, size: 20),
                   const SizedBox(width: 8),
-                  Text('How to set this up:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.blue.shade900)),
+                  Text('How to set this up:', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.blue.shade300 : Colors.blue.shade900)),
                 ],
               ),
               const SizedBox(height: 12),
-              Text('1. Open your Google Sheet, click Extensions > Apps Script.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
-              Text('2. Paste the provided script code.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
-              Text('3. Click Deploy > New Deployment. Select "Web App".', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
-              Text('4. Set "Who has access" to "Anyone" and deploy.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
-              Text('5. Copy the resulting Web App URL and paste it below.', style: TextStyle(color: Colors.blue.shade900, height: 1.5)),
+              Text('1. Open your Google Sheet, click Extensions > Apps Script.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
+              Text('2. Paste the provided script code.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
+              Text('3. Click Deploy > New Deployment. Select "Web App".', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
+              Text('4. Set "Who has access" to "Anyone" and deploy.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
+              Text('5. Copy the resulting Web App URL and paste it below.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
             ]
           )
         ),
@@ -390,80 +577,91 @@ function doPost(e) {
         const SizedBox(height: 24),
         TextField(
           controller: _appsScriptUrlController,
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             labelText: 'Google Apps Script Web App URL', 
+            labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
             hintText: 'https://script.google.com/macros/s/.../exec',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            hintStyle: TextStyle(color: isDark ? Colors.grey.shade500 : Colors.grey.shade400),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSupabaseFields() {
+  Widget _buildSupabaseFields(bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Supabase Integration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text('Supabase Integration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
         const SizedBox(height: 16),
         TextField(
           controller: _supabaseUrlController,
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             labelText: 'Project URL', 
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
           ),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _supabaseKeyController,
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             labelText: 'Anon / Service Role Key', 
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildCustomFirebaseFields() {
+  Widget _buildCustomFirebaseFields(bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Custom Firebase Integration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text('Custom Firebase Integration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
         const SizedBox(height: 16),
         TextField(
           controller: _firebaseProjectIdController,
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             labelText: 'Project ID', 
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
           ),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _firebaseApiKeyController,
+          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
           decoration: InputDecoration(
             labelText: 'API Key', 
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+            labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade300)),
             focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.blue.shade400, width: 2)),
             filled: true,
-            fillColor: Colors.grey.shade50,
+            fillColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade50,
           ),
         ),
       ],
