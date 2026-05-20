@@ -179,26 +179,38 @@ class StorageIntegrationService {
 
       final url = Uri.parse(config.googleAppsScriptUrl!);
       
-      final request = http.Request('POST', url)
-        ..followRedirects = false
-        ..headers['Content-Type'] = 'text/plain'
-        ..body = jsonEncode(payload);
-
-      final client = http.Client();
       http.Response response;
-      try {
-        final streamedResponse = await client.send(request);
-        response = await http.Response.fromStream(streamedResponse);
-        
-        // Manually follow Google Apps Script redirect
-        if (response.statusCode == 302 || response.statusCode == 303 || response.statusCode == 307) {
-          final redirectUrl = response.headers['location'];
-          if (redirectUrl != null) {
-            response = await client.get(Uri.parse(redirectUrl));
+
+      if (kIsWeb) {
+        // Web browsers handle 302 redirects natively and correctly.
+        // Also, fetch API on web does not allow manual redirect interception due to CORS.
+        response = await http.post(
+          url,
+          headers: {'Content-Type': 'text/plain'},
+          body: jsonEncode(payload),
+        );
+      } else {
+        // On mobile, dart:io handles 302 redirects improperly for Google Apps Script.
+        // We must manually intercept and follow the redirect.
+        final request = http.Request('POST', url)
+          ..followRedirects = false
+          ..headers['Content-Type'] = 'text/plain'
+          ..body = jsonEncode(payload);
+
+        final client = http.Client();
+        try {
+          final streamedResponse = await client.send(request);
+          response = await http.Response.fromStream(streamedResponse);
+          
+          if (response.statusCode == 302 || response.statusCode == 303 || response.statusCode == 307) {
+            final redirectUrl = response.headers['location'];
+            if (redirectUrl != null) {
+              response = await client.get(Uri.parse(redirectUrl));
+            }
           }
+        } finally {
+          client.close();
         }
-      } finally {
-        client.close();
       }
 
       if (response.statusCode >= 400) {
