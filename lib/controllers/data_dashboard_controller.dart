@@ -23,7 +23,10 @@ class DataDashboardController extends GetxController {
   final RxList<FormModel> availableForms = <FormModel>[].obs;
   final Rx<FormModel?> selectedForm = Rx<FormModel?>(null);
   final RxList<FormSubmission> formSubmissions = <FormSubmission>[].obs;
+  final RxMap<String, List<FormSubmission>> allFormSubmissions = <String, List<FormSubmission>>{}.obs;
+  final RxMap<String, int> cumulativeCounts = <String, int>{}.obs; // formId -> count
   final RxMap<String, String> chartPreferences = <String, String>{}.obs; // questionId -> 'pie' or 'bar'
+  final RxBool showCharts = false.obs;
 
   final RxBool isLoading = false.obs;
   final RxBool canAccessAnalytics = true.obs;
@@ -72,8 +75,11 @@ class DataDashboardController extends GetxController {
         return FormModel.fromJson(data);
       }).toList();
 
+      await _fetchCumulativeCounts();
+      await _fetchAllSubmissions();
+
       if (availableForms.isNotEmpty) {
-        selectForm(availableForms.first);
+        selectForm(null);
       }
     } catch (e) {
       print('‰Error fetching forms for dashboard: $e');
@@ -82,9 +88,54 @@ class DataDashboardController extends GetxController {
     }
   }
 
-  Future<void> selectForm(FormModel form) async {
+  Future<void> _fetchCumulativeCounts() async {
+    for (var form in availableForms) {
+      try {
+        final aggregateQuery = await _firestore.collection('submissions').where('formId', isEqualTo: form.id).count().get();
+        cumulativeCounts[form.id] = aggregateQuery.count ?? 0;
+      } catch (e) {
+        print('Error fetching count for form ${form.id}: $e');
+        cumulativeCounts[form.id] = 0;
+      }
+    }
+  }
+
+  Future<void> selectForm(FormModel? form) async {
     selectedForm.value = form;
-    await _fetchSubmissionsForForm(form.id);
+    if (form != null) {
+      await _fetchSubmissionsForForm(form.id);
+    } else {
+      formSubmissions.clear();
+      await _fetchAllSubmissions();
+    }
+  }
+
+  Future<void> _fetchAllSubmissions() async {
+    isLoading.value = true;
+    try {
+      allFormSubmissions.clear();
+      final user = _authController.currentUser.value;
+      if (user == null) return;
+
+      List<Future<void>> futures = [];
+      for (var form in availableForms) {
+        futures.add(() async {
+           try {
+             final snapshot = await _firestore.collection('submissions').where('formId', isEqualTo: form.id).get();
+             final subs = snapshot.docs.map((doc) => FormSubmission.fromJson(doc.data() as Map<String, dynamic>)).toList();
+             if (!user.isAdmin) {
+               subs.retainWhere((s) => s.userId == user.uid);
+             }
+             allFormSubmissions[form.id] = subs;
+           } catch(e) {}
+        }());
+      }
+      await Future.wait(futures);
+    } catch (e) {
+      print('Error fetching all submissions: $e');
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> _fetchSubmissionsForForm(String formId) async {
@@ -202,18 +253,76 @@ class DataDashboardController extends GetxController {
     }
   }
 
-  List<ChartData> getChartDataForQuestion(String questionId, QuestionType type) {
-    if (formSubmissions.isEmpty) return [];
+  void toggleCharts() {
+    showCharts.value = !showCharts.value;
+  }
+
+  Future<void> updateSubmission(String submissionId, Map<String, dynamic> newAnswers) async {
+    try {
+      await _firestore.collection('submissions').doc(submissionId).update({
+        'answers': newAnswers,
+      });
+
+      // Update local formSubmissions list
+      final int index = formSubmissions.indexWhere((s) => s.id == submissionId);
+      if (index != -1) {
+        final current = formSubmissions[index];
+        formSubmissions[index] = FormSubmission(
+          id: current.id,
+          formId: current.formId,
+          formName: current.formName,
+          userId: current.userId,
+          companyId: current.companyId,
+          answers: newAnswers,
+          createdAt: current.createdAt,
+          synced: current.synced,
+        );
+      }
+
+      // Update allFormSubmissions if it exists there
+      for (var formId in allFormSubmissions.keys) {
+        final list = allFormSubmissions[formId]!;
+        final int allIdx = list.indexWhere((s) => s.id == submissionId);
+        if (allIdx != -1) {
+          final current = list[allIdx];
+          list[allIdx] = FormSubmission(
+            id: current.id,
+            formId: current.formId,
+            formName: current.formName,
+            userId: current.userId,
+            companyId: current.companyId,
+            answers: newAnswers,
+            createdAt: current.createdAt,
+            synced: current.synced,
+          );
+        }
+      }
+
+      AppSnackbar.show('Success', 'Submission updated successfully');
+    } catch (e) {
+      AppSnackbar.show('Error', 'Failed to update submission: $e');
+    }
+  }
+
+  List<ChartData> getChartDataForQuestion(String questionId, QuestionType type, {FormModel? form}) {
+    List<FormSubmission> targetSubmissions;
+    if (form != null && selectedForm.value == null) {
+      targetSubmissions = allFormSubmissions[form.id] ?? [];
+    } else {
+      targetSubmissions = formSubmissions;
+    }
+
+    if (targetSubmissions.isEmpty) return [];
 
     Map<String, int> counts = {};
 
-    for (var sub in formSubmissions) {
+    for (var sub in targetSubmissions) {
       var answer = sub.answers[questionId];
       
       // FALLBACK: If not found by ID, try finding by Title (Google Sheets uses Titles as headers)
-      if (answer == null && selectedForm.value != null) {
+      if (answer == null && form != null) {
         try {
-          final question = selectedForm.value!.sections
+          final question = form.sections
               .expand((s) => s.questions)
               .firstWhere((q) => q.id == questionId);
           answer = sub.answers[question.title];

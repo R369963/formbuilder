@@ -8,6 +8,9 @@ import 'controllers/language_controller.dart';
 import 'services/dynamic_translation_service.dart';
 import 'translations/app_translations.dart';
 import 'ui/auth/login_page.dart';
+import 'ui/dashboard/dashboard_page.dart';
+import 'ui/super_admin/super_admin_dashboard.dart';
+import 'ui/mobile/mobile_dashboard.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
@@ -25,13 +28,30 @@ void main() async {
   }
   
   await Get.putAsync(() => OfflineSyncService().init());
+  final authController = await Get.putAsync(() => AuthController().init(), permanent: true);
   Get.put(SubmissionController(), permanent: true);
   
-  runApp(const MyApp());
+  Widget initialHome = const LoginPage();
+  if (authController.isLoggedIn()) {
+     final user = authController.currentUser.value;
+     if (user != null) {
+       if (user.isSuperAdmin) {
+         initialHome = const SuperAdminDashboard();
+       } else if (user.isAdmin) {
+         initialHome = const DashboardPage();
+       } else {
+         initialHome = const MobileDashboardPage();
+       }
+     }
+  }
+  
+  runApp(MyApp(initialHome: initialHome));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final Widget initialHome;
+  
+  const MyApp({super.key, required this.initialHome});
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +60,6 @@ class MyApp extends StatelessWidget {
     Get.put(DynamicTranslationService(), permanent: true);
 
     // Inject the root Controllers
-    Get.put(AuthController(), permanent: true);
     Get.put(DashboardController(), permanent: true);
     Get.put(BrandingController(), permanent: true);
     Get.put(LanguageController(), permanent: true);
@@ -109,7 +128,7 @@ class MyApp extends StatelessWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ThemeMode.system, // Dynamically tracks system preference initially
-      home: const LoginPage(),
+      home: initialHome,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:form_builder_admin/models/submission_model.dart';
 import 'package:get/get.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
@@ -99,28 +100,50 @@ class DataDashboardPage extends StatelessWidget {
                         border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
                       ),
                       child: DropdownButtonHideUnderline(
-                        child: DropdownButton<FormModel>(
+                        child: DropdownButton<FormModel?>(
                           isExpanded: true,
-                          value: null,
+                          value: selectedForm,
                           dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                          hint: Text(selectedForm?.title ?? 'Select Form', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : Colors.black87)),
-                          items: controller.availableForms
-                              .where((form) => form.id != selectedForm?.id)
-                              .map((form) {
-                            return DropdownMenuItem(
-                              value: form,
-                              child: Text(form.title, style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
-                            );
-                          }).toList(),
+                          hint: Text('All Forms (Cumulative)', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : Colors.black87)),
+                          items: [
+                            DropdownMenuItem<FormModel?>(
+                              value: null,
+                              child: Text('All Forms (Cumulative)', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+                            ),
+                            ...controller.availableForms.map((form) {
+                              return DropdownMenuItem<FormModel?>(
+                                value: form,
+                                child: Text(form.title, style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+                              );
+                            }).toList()
+                          ],
                           onChanged: (form) {
-                            if (form != null) controller.selectForm(form);
+                            controller.selectForm(form);
                           },
                         ),
                       ),
                     ),
                     const SizedBox(height: 32),
                     
-                    if (selectedForm != null) ...[
+                    if (selectedForm == null) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Cumulative Overview',
+                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B), letterSpacing: -0.5),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: controller.toggleCharts,
+                            icon: Icon(controller.showCharts.value ? Icons.visibility_off : Icons.visibility, size: 18, color: Colors.white),
+                            label: Text(controller.showCharts.value ? 'Hide Charts' : 'Show Charts', style: const TextStyle(color: Colors.white)),
+                            style: ElevatedButton.styleFrom(backgroundColor: Colors.indigoAccent),
+                          ),
+                        ]
+                      ),
+                      const SizedBox(height: 20),
+                      _buildCumulativeDashboard(context, controller),
+                    ] else ...[
                       Row(
                         children: [
                           Expanded(child: _buildSummaryCard(context, 'Total Submissions', controller.formSubmissions.length.toString(), Icons.assignment_turned_in_rounded)),
@@ -150,12 +173,24 @@ class DataDashboardPage extends StatelessWidget {
                           ),
                         )
                       else ...[
-                        Text(
-                          'Question Breakdown',
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B), letterSpacing: -0.5),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Question Breakdown',
+                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B), letterSpacing: -0.5),
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: controller.toggleCharts,
+                              icon: Icon(controller.showCharts.value ? Icons.visibility_off : Icons.visibility, size: 18, color: Colors.white),
+                              label: Text(controller.showCharts.value ? 'Hide Charts' : 'Show Charts', style: const TextStyle(color: Colors.white)),
+                              style: ElevatedButton.styleFrom(backgroundColor: Colors.indigoAccent),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 20),
-                        ..._buildChartsList(context, selectedForm, controller),
+                        if (controller.showCharts.value)
+                          ..._buildChartsList(context, selectedForm, controller),
 
                         const SizedBox(height: 40),
                         Text(
@@ -173,6 +208,101 @@ class DataDashboardPage extends StatelessWidget {
           ],
         );
       }),
+    );
+  }
+
+  Widget _buildCumulativeDashboard(BuildContext context, DataDashboardController controller) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final List<Color> lightColors = [
+      Colors.blue.shade50,
+      Colors.green.shade50,
+      Colors.orange.shade50,
+      Colors.purple.shade50,
+      Colors.teal.shade50,
+      Colors.pink.shade50,
+    ];
+    
+    final List<Color> darkColors = [
+      const Color(0xFF1E293B),
+      const Color(0xFF0F172A),
+      const Color(0xFF171717),
+      const Color(0xFF1C1917),
+      const Color(0xFF111827),
+      const Color(0xFF020617),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: controller.availableForms.asMap().entries.map((entry) {
+         final int index = entry.key;
+         final form = entry.value;
+         final submissionsForForm = controller.allFormSubmissions[form.id] ?? [];
+         
+         final cardColor = isDark ? darkColors[index % darkColors.length] : lightColors[index % lightColors.length];
+         
+         return Container(
+            margin: const EdgeInsets.only(bottom: 32),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark ? Colors.black.withOpacity(0.1) : Colors.indigo.shade900.withOpacity(0.02),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                 Row(
+                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                   children: [
+                     Expanded(
+                       child: Text(
+                         form.title,
+                         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: isDark ? Colors.indigoAccent.shade100 : Colors.indigo.shade900, letterSpacing: -0.5),
+                       ),
+                     ),
+                     Container(
+                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                       decoration: BoxDecoration(
+                         color: isDark ? Colors.white.withOpacity(0.1) : Colors.white,
+                         borderRadius: BorderRadius.circular(20),
+                         border: Border.all(color: isDark ? Colors.white24 : Colors.grey.shade200),
+                       ),
+                       child: Text(
+                         '${submissionsForForm.length} Submissions',
+                         style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.indigoAccent : Colors.indigo.shade700),
+                       ),
+                     ),
+                   ],
+                 ),
+                 
+                 if (submissionsForForm.isEmpty) ...[
+                   const SizedBox(height: 24),
+                   Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(32),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.black.withOpacity(0.2) : Colors.white.withOpacity(0.6),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200, width: 1.5),
+                      ),
+                      child: Center(child: Text('No submissions yet for this form.', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700, fontWeight: FontWeight.bold))),
+                   )
+                 ] else if (controller.showCharts.value) ...[
+                   const SizedBox(height: 24),
+                   ..._buildChartsList(context, form, controller)
+                 ],
+              ]
+            ),
+         );
+      }).toList(),
     );
   }
 
@@ -221,6 +351,7 @@ class DataDashboardPage extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)),
               ),
             )),
+            DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF1E1B4B)))),
           ],
           rows: controller.formSubmissions.map((sub) {
             final dateStr = DateFormat('yyyy-MM-dd HH:mm').format(sub.createdAt);
@@ -302,9 +433,80 @@ class DataDashboardPage extends StatelessWidget {
               ));
             }
 
+            cells.add(DataCell(
+              IconButton(
+                icon: const Icon(Icons.edit_rounded, color: Colors.blueAccent),
+                tooltip: 'Edit Submission',
+                onPressed: () => _showEditDialog(context, sub, form, controller),
+              ),
+            ));
+
             return DataRow(cells: cells);
           }).toList(),
         ),
+      ),
+    );
+  }
+
+  void _showEditDialog(BuildContext context, FormSubmission submission, FormModel form, DataDashboardController controller) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Map<String, TextEditingController> textControllers = {};
+    
+    // Extract all questions
+    List<QuestionModel> allQuestions = [];
+    for (var section in form.sections) {
+      allQuestions.addAll(section.questions.where((q) => q.type != QuestionType.show));
+    }
+
+    for (var q in allQuestions) {
+      textControllers[q.id] = TextEditingController(text: submission.answers[q.id]?.toString() ?? '');
+    }
+
+    Get.dialog(
+      AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        title: Text('Edit Submission', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
+        content: SizedBox(
+          width: 400,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: allQuestions.map((q) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16.0),
+                  child: TextField(
+                    controller: textControllers[q.id],
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black),
+                    decoration: InputDecoration(
+                      labelText: q.title,
+                      labelStyle: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('Cancel', style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade700)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Map<String, dynamic> newAnswers = Map.from(submission.answers);
+              for (var q in allQuestions) {
+                newAnswers[q.id] = textControllers[q.id]!.text;
+              }
+              controller.updateSubmission(submission.id, newAnswers);
+              Get.back();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.blueAccent),
+            child: const Text('Save', style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
   }
@@ -372,7 +574,7 @@ class DataDashboardPage extends StatelessWidget {
 
     for (var section in form.sections) {
       for (var question in section.questions) {
-        final data = controller.getChartDataForQuestion(question.id, question.type);
+        final data = controller.getChartDataForQuestion(question.id, question.type, form: form);
         if (data.isEmpty) continue;
 
         final chartType = controller.getChartType(question.id, question.type);

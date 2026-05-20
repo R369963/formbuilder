@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_models.dart';
 import '../models/form_models.dart';
 import 'package:form_builder_admin/utils/app_snackbar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 
 class AuthController extends GetxController {
   final Rx<AppUser?> currentUser = Rx<AppUser?>(null);
@@ -17,19 +19,60 @@ class AuthController extends GetxController {
     QuestionType.barcode,
   ].obs;
 
-  @override
-  void onInit() {
-    super.onInit();
+  Future<AuthController> init() async {
+    await _loadUserFromCache();
+    
     // Listen to Firebase Auth state changes
     _auth.authStateChanges().listen((User? firebaseUser) async {
       // Small delay just to handle GetX routing smoothly during auto logins
       await Future.delayed(const Duration(milliseconds: 100));
+      // Only react if we aren't currently logged in via the static admin
+      if (currentUser.value != null && currentUser.value!.uid == 'static_admin') return;
+
       if (firebaseUser == null) {
-        currentUser.value = null;
+        if (currentUser.value?.uid != 'static_admin') {
+          currentUser.value = null;
+          _clearUserCache();
+        }
       } else {
         await _fetchAppUser(firebaseUser.uid, firebaseUser.email!);
       }
     });
+    
+    return this;
+  }
+
+  Future<void> _loadUserFromCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userData = prefs.getString('cached_user');
+      if (userData != null) {
+        final jsonMap = jsonDecode(userData);
+        currentUser.value = AppUser.fromJson(jsonMap, jsonMap['uid'] ?? '');
+      }
+    } catch (e) {
+      print('Error loading cached user: $e');
+    }
+  }
+
+  Future<void> _saveUserToCache(AppUser user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final jsonMap = user.toJson();
+      jsonMap['uid'] = user.uid; // Ensure UID is saved
+      await prefs.setString('cached_user', jsonEncode(jsonMap));
+    } catch (e) {
+      print('Error saving user cache: $e');
+    }
+  }
+
+  Future<void> _clearUserCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('cached_user');
+    } catch (e) {
+      print('Error clearing user cache: $e');
+    }
   }
 
   Future<void> _fetchAppUser(String uid, String email) async {
@@ -46,6 +89,9 @@ class AuthController extends GetxController {
         } else {
            currentUser.value = AppUser(uid: uid, email: email, role: UserRole.endUser);
         }
+      }
+      if (currentUser.value != null) {
+        await _saveUserToCache(currentUser.value!);
       }
     } catch (e) {
       AppSnackbar.show('Error', 'Failed to fetch user profile.');
@@ -67,7 +113,9 @@ class AuthController extends GetxController {
 
   Future<void> login(String email, String password) async {
     if (email == 'formstach' && password == 'formstach') {
-      currentUser.value = AppUser(uid: 'static_admin', email: 'formstach', role: UserRole.superAdmin);
+      final adminUser = AppUser(uid: 'static_admin', email: 'formstach', role: UserRole.superAdmin);
+      currentUser.value = adminUser;
+      await _saveUserToCache(adminUser);
       return;
     }
 
@@ -87,6 +135,7 @@ class AuthController extends GetxController {
 
   Future<void> logout() async {
     currentUser.value = null;
+    await _clearUserCache();
     await _auth.signOut();
   }
 

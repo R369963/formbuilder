@@ -6,6 +6,8 @@ import '../dashboard/dashboard_page.dart';
 import '../super_admin/super_admin_dashboard.dart';
 import '../mobile/mobile_dashboard.dart';
 import 'package:form_builder_admin/utils/app_snackbar.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -41,6 +43,8 @@ class _LoginPageState extends State<LoginPage> {
     }
     
     if (user != null) {
+      await _requestPermissions();
+      
       if (user.isSuperAdmin) {
         Get.offAll(() => const SuperAdminDashboard());
       } else if (user.isAdmin) {
@@ -50,6 +54,25 @@ class _LoginPageState extends State<LoginPage> {
         // End User → see the mobile form filler dashboard
         Get.offAll(() => const MobileDashboardPage());
       }
+    }
+  }
+
+  Future<void> _requestPermissions() async {
+    if (kIsWeb) return; // Permissions handled natively by browser APIs on web
+    
+    try {
+      // Request all required permissions
+      await [
+        Permission.camera,
+        Permission.microphone,
+        Permission.location,
+        Permission.storage, // Handles older Android
+        Permission.photos,  // Handles Android 13+ READ_MEDIA_IMAGES
+        Permission.videos,  // Handles Android 13+ READ_MEDIA_VIDEO
+        Permission.audio,   // Handles Android 13+ READ_MEDIA_AUDIO
+      ].request();
+    } catch (e) {
+      debugPrint('Error requesting permissions: $e');
     }
   }
 
