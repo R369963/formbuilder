@@ -178,11 +178,28 @@ class StorageIntegrationService {
       }
 
       final url = Uri.parse(config.googleAppsScriptUrl!);
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': kIsWeb ? 'text/plain' : 'application/json'},
-        body: jsonEncode(payload),
-      );
+      
+      final request = http.Request('POST', url)
+        ..followRedirects = false
+        ..headers['Content-Type'] = 'text/plain'
+        ..body = jsonEncode(payload);
+
+      final client = http.Client();
+      http.Response response;
+      try {
+        final streamedResponse = await client.send(request);
+        response = await http.Response.fromStream(streamedResponse);
+        
+        // Manually follow Google Apps Script redirect
+        if (response.statusCode == 302 || response.statusCode == 303 || response.statusCode == 307) {
+          final redirectUrl = response.headers['location'];
+          if (redirectUrl != null) {
+            response = await client.get(Uri.parse(redirectUrl));
+          }
+        }
+      } finally {
+        client.close();
+      }
 
       if (response.statusCode >= 400) {
         throw Exception('Google Sheets Webhook Error: ${response.body}');

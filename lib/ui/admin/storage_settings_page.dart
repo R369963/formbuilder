@@ -525,7 +525,9 @@ function doGet(e) {
               Text('2. Paste the provided script code.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
               Text('3. Click Deploy > New Deployment. Select "Web App".', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
               Text('4. Set "Who has access" to "Anyone" and deploy.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
-              Text('5. Copy the resulting Web App URL and paste it below.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
+              Text('5. Copy the Web App URL (must end in /exec) and paste below.', style: TextStyle(color: isDark ? Colors.blue.shade200 : Colors.blue.shade900, height: 1.5)),
+              const SizedBox(height: 8),
+              Text('Note: If you update the script or permissions later, you MUST choose "Manage Deployments" -> Edit -> "New Version".', style: TextStyle(color: isDark ? Colors.orange.shade300 : Colors.deepOrange.shade700, fontWeight: FontWeight.bold, fontSize: 13, height: 1.4)),
             ]
           )
         ),
