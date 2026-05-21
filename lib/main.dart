@@ -120,7 +120,7 @@ class MyApp extends StatelessWidget {
     );
 
     return GetMaterialApp(
-      title: 'Advanced Form Builder',
+      title: 'Form Builder',
       debugShowCheckedModeBanner: false,
       translations: AppTranslations(),
       locale: const Locale('en', 'US'), // Fallback until LanguageController loads

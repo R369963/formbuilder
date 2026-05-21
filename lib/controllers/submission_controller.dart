@@ -123,7 +123,7 @@ class SubmissionController extends GetxController {
         submission.synced = true;
         await _syncService.addToHistory(submission);
         
-        AppSnackbar.show('Success', 'Form submitted successfully to $destination!', snackPosition: SnackPosition.BOTTOM);
+        AppSnackbar.show('Success', 'Form submitted successfully Online!', snackPosition: SnackPosition.BOTTOM);
       } catch (e) {
         submission.synced = false;
         await _syncService.saveSubmission(submission);
