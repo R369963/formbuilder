@@ -10,6 +10,7 @@ class SuperAdminService {
 
   ///  create a new Company Admin without logging out the current Super Admin.
   /// It achieves this by creating a secondary Firebase App instance just for the creation flow.
+
   Future<void> createCompanyAdmin({
     required String companyName,
     required String email,
