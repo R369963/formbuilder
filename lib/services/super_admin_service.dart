@@ -71,4 +71,29 @@ class SuperAdminService {
       return snapshot.docs.map((doc) => AppUser.fromJson(doc.data(), doc.id)).toList();
     });
   }
+
+  /// Stream to listen to all leads/inquiries from the landing page
+  Stream<List<Map<String, dynamic>>> getLeadsStream() {
+    return _firestore
+        .collection('landing_contacts')
+        .orderBy('timestamp', descending: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+    });
+  }
+
+  /// Get the landing page SEO settings
+  Future<Map<String, dynamic>?> getSeoSettings() async {
+    final doc = await _firestore.collection('system_settings').doc('landing_seo').get();
+    return doc.data();
+  }
+
+  /// Update the landing page SEO settings
+  Future<void> updateSeoSettings(Map<String, dynamic> seoData) async {
+    await _firestore.collection('system_settings').doc('landing_seo').set(
+      seoData,
+      SetOptions(merge: true),
+    );
+  }
 }

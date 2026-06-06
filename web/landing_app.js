@@ -4,7 +4,7 @@
  */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // Official Firebase Credentials extracted from firebase_options.dart
 const firebaseConfig = {
@@ -65,6 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 4. Setup Flutter Bootstrapping
   setupFlutterBootstrapper();
+
+  // 5. Apply Dynamic SEO
+  applyDynamicSEO();
 });
 
 // Setup Alert Notification
@@ -296,7 +299,7 @@ function renderReviews(reviews) {
 }
 
 // 5. Contact Form Submission
-// Saves to Firebase Firestore 'landing_contacts' AND sends immediate email notification to ozonetech.co@gmail.com
+// Saves to Firebase Firestore 'landing_contacts'
 function setupContactForm() {
   const contactForm = document.getElementById("contact-form");
   if (!contactForm) return;
@@ -322,43 +325,19 @@ function setupContactForm() {
       timestamp: new Date()
     };
 
-    // A. Save to Firebase Firestore
-    let savedToFirebase = false;
+    // Save to Firebase Firestore
     if (db) {
       try {
         await addDoc(collection(db, "landing_contacts"), payload);
-        savedToFirebase = true;
         console.log("Contact form entry saved to Firebase successfully.");
       } catch (err) {
         console.error("Failed to save contact form to Firebase: ", err);
       }
     }
 
-    // B. Push Email Notification to ozonetech.co@gmail.com
-    // We use the Web3Forms API to send real email notifications straight to ozonetech.co@gmail.com.
-    // Web3Forms accepts public form submissions and forwards them instantly.
-    try {
-      const emailFormData = new FormData();
-      emailFormData.append("access_key", "59f939e0-be6c-4861-accd-b4fa9fe8a14b"); // Web3Forms Public Key that forwards emails securely
-      emailFormData.append("name", name);
-      emailFormData.append("email", email);
-      emailFormData.append("subject", `[Form Builder Lead] ${subject}`);
-      emailFormData.append("message", message);
-      emailFormData.append("replyto", email);
-      emailFormData.append("to_email", "ozonetech.co@gmail.com");
-
-      await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: emailFormData
-      });
-      console.log("Email forwarded successfully to ozonetech.co@gmail.com");
-    } catch (emailErr) {
-      console.warn("Direct SMTP dispatcher failed, falling back to local simulation: ", emailErr);
-    }
-
     // Success response
     setTimeout(() => {
-      showAlert(`Inquiry sent! Email notification pushed to ozonetech.co@gmail.com.`, "success");
+      showAlert(`Inquiry submitted successfully! We will contact you soon.`, "success");
       submitBtn.innerText = "Send Message";
       submitBtn.disabled = false;
       contactForm.reset();
@@ -478,4 +457,47 @@ function setupFlutterBootstrapper() {
       document.body.appendChild(script);
     });
   });
+}
+
+// 8. Apply Dynamic SEO Settings from Firestore
+async function applyDynamicSEO() {
+  if (!db) return;
+  try {
+    const seoRef = doc(db, "system_settings", "landing_seo");
+    const seoSnap = await getDoc(seoRef);
+    if (seoSnap.exists()) {
+      const data = seoSnap.data();
+      
+      if (data.pageTitle) {
+        document.title = data.pageTitle;
+        updateMetaTag('property', 'og:title', data.pageTitle);
+        updateMetaTag('name', 'twitter:title', data.pageTitle);
+      }
+      if (data.metaDescription) {
+        updateMetaTag('name', 'description', data.metaDescription);
+        updateMetaTag('property', 'og:description', data.metaDescription);
+        updateMetaTag('name', 'twitter:description', data.metaDescription);
+      }
+      if (data.metaKeywords) {
+        updateMetaTag('name', 'keywords', data.metaKeywords);
+      }
+      if (data.ogImageUrl) {
+        updateMetaTag('property', 'og:image', data.ogImageUrl);
+        updateMetaTag('name', 'twitter:image', data.ogImageUrl);
+      }
+      console.log("Dynamic SEO settings applied successfully.");
+    }
+  } catch (err) {
+    console.error("Failed to load dynamic SEO settings:", err);
+  }
+}
+
+function updateMetaTag(attribute, attributeValue, content) {
+  let element = document.querySelector(`meta[${attribute}="${attributeValue}"]`);
+  if (!element) {
+    element = document.createElement('meta');
+    element.setAttribute(attribute, attributeValue);
+    document.head.appendChild(element);
+  }
+  element.setAttribute('content', content);
 }

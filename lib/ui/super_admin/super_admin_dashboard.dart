@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/auth_controller.dart';
@@ -140,6 +141,24 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
                      setState(() { _selectedIndex = 1; });
                   },
                 ),
+                ListTile(
+                  leading: const Icon(Icons.contact_mail),
+                  title: const Text('Leads List'),
+                  selected: _selectedIndex == 2,
+                  selectedColor: Colors.purple,
+                  onTap: () {
+                     setState(() { _selectedIndex = 2; });
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.search),
+                  title: const Text('SEO Settings'),
+                  selected: _selectedIndex == 3,
+                  selectedColor: Colors.purple,
+                  onTap: () {
+                     setState(() { _selectedIndex = 3; });
+                  },
+                ),
               ],
             ),
           ),
@@ -151,7 +170,11 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
               padding: const EdgeInsets.all(32),
               child: _selectedIndex == 0 
                 ? _buildPremiumManager(advancedFeatures, authController)
-                : _buildTenantManager(),
+                : _selectedIndex == 1 
+                  ? _buildTenantManager()
+                  : _selectedIndex == 2
+                    ? _buildLeadsManager()
+                    : _SeoManagerPanel(adminService: _adminService),
             ),
           )
         ],
@@ -319,5 +342,208 @@ class _SuperAdminDashboardState extends State<SuperAdminDashboard> {
          ),
        )
      );
+  }
+
+  Widget _buildLeadsManager() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Manage Leads', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('Inquiries submitted from the landing page contact form.', style: TextStyle(color: Colors.grey)),
+        const SizedBox(height: 32),
+        Expanded(
+          child: StreamBuilder<List<Map<String, dynamic>>>(
+            stream: _adminService.getLeadsStream(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return const Center(child: Text('Error loading leads. Check connection.'));
+              }
+              
+              final leads = snapshot.data;
+              if (leads == null || leads.isEmpty) {
+                return const Center(child: Text('No leads found.', style: TextStyle(color: Colors.grey)));
+              }
+
+              return ListView.builder(
+                itemCount: leads.length,
+                itemBuilder: (context, index) {
+                  final lead = leads[index];
+                  final timestamp = lead['timestamp'];
+                  final date = timestamp is Timestamp ? timestamp.toDate().toString().split('.').first : 'Unknown Date';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+                      ],
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(20),
+                      leading: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(14)),
+                        child: Icon(Icons.person, color: Colors.blue.shade700, size: 28),
+                      ),
+                      title: Text(lead['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Icon(Icons.email, size: 16, color: Colors.grey.shade500),
+                              const SizedBox(width: 8),
+                              Text(lead['email'] ?? 'No Email', style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w500)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text('Subject: ${lead['subject'] ?? 'No Subject'}', style: TextStyle(color: Colors.grey.shade800, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: Text(lead['message'] ?? 'No Message', style: TextStyle(color: Colors.grey.shade800, height: 1.5)),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('Submitted on: $date', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        )
+      ],
+    );
+  }
+}
+
+class _SeoManagerPanel extends StatefulWidget {
+  final SuperAdminService adminService;
+  const _SeoManagerPanel({required this.adminService, Key? key}) : super(key: key);
+
+  @override
+  State<_SeoManagerPanel> createState() => _SeoManagerPanelState();
+}
+
+class _SeoManagerPanelState extends State<_SeoManagerPanel> {
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _keywordsCtrl = TextEditingController();
+  final _imageCtrl = TextEditingController();
+  bool _isLoading = true;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final data = await widget.adminService.getSeoSettings();
+    if (data != null && mounted) {
+      _titleCtrl.text = data['pageTitle'] ?? '';
+      _descCtrl.text = data['metaDescription'] ?? '';
+      _keywordsCtrl.text = data['metaKeywords'] ?? '';
+      _imageCtrl.text = data['ogImageUrl'] ?? '';
+    }
+    if (mounted) setState(() { _isLoading = false; });
+  }
+
+  Future<void> _saveData() async {
+    setState(() { _isSaving = true; });
+    try {
+      await widget.adminService.updateSeoSettings({
+        'pageTitle': _titleCtrl.text.trim(),
+        'metaDescription': _descCtrl.text.trim(),
+        'metaKeywords': _keywordsCtrl.text.trim(),
+        'ogImageUrl': _imageCtrl.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) AppSnackbar.show('Success', 'SEO Settings updated successfully!');
+    } catch (e) {
+      if (mounted) AppSnackbar.show('Error', 'Failed to save SEO settings');
+    } finally {
+      if (mounted) setState(() { _isSaving = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Landing Page SEO', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        const Text('Configure metadata and open-graph tags for the public landing page.', style: TextStyle(color: Colors.grey)),
+        const SizedBox(height: 32),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 16, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _titleCtrl,
+                    decoration: const InputDecoration(labelText: 'Page Title', hintText: 'e.g. Form Builder - Premium App Creator', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _descCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Meta Description', hintText: 'Brief description of your app for search engines', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _keywordsCtrl,
+                    decoration: const InputDecoration(labelText: 'Meta Keywords', hintText: 'e.g. form builder, no code, flutter forms', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _imageCtrl,
+                    decoration: const InputDecoration(labelText: 'OG Image URL (Social Share Banner)', hintText: 'https://...', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      icon: _isSaving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.save),
+                      label: Text(_isSaving ? 'Saving...' : 'Save SEO Settings'),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.purple, foregroundColor: Colors.white),
+                      onPressed: _isSaving ? null : _saveData,
+                    ),
+                  )
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
