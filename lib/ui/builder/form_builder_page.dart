@@ -22,7 +22,7 @@ class FormBuilderPage extends StatelessWidget {
       backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey.shade100,
       appBar: AppBar(
         title: Text(
-          'Advanced Form Builder',
+          'Advanced FormFlow',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,

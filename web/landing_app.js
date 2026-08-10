@@ -22,7 +22,7 @@ let app, db;
 try {
   app = initializeApp(firebaseConfig);
   db = getFirestore(app);
-  console.log("Firebase & Firestore initialized successfully for Form Builder!");
+  console.log("Firebase & Firestore initialized successfully for FormFlow!");
 } catch (error) {
   console.error("Firebase Initialization Failed: ", error);
 }

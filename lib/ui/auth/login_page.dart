@@ -192,7 +192,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Welcome to Advanced Form Builder',
+                          'Welcome to Advanced FormFlow',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color:

@@ -454,7 +454,7 @@ class AppTranslations extends Translations {
           'language': 'লোন',
         },
         'en_US': {
-          'login_title': 'Form Builder',
+          'login_title': 'FormFlow',
           'email': 'Email',
           'password': 'Password',
           'sign_in': 'Sign In',

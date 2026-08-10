@@ -509,7 +509,7 @@ class _SeoManagerPanelState extends State<_SeoManagerPanel> {
                 children: [
                   TextField(
                     controller: _titleCtrl,
-                    decoration: const InputDecoration(labelText: 'Page Title', hintText: 'e.g. Form Builder - Premium App Creator', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'Page Title', hintText: 'e.g. FormFlow - Premium App Creator', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -520,7 +520,7 @@ class _SeoManagerPanelState extends State<_SeoManagerPanel> {
                   const SizedBox(height: 16),
                   TextField(
                     controller: _keywordsCtrl,
-                    decoration: const InputDecoration(labelText: 'Meta Keywords', hintText: 'e.g. form builder, no code, flutter forms', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'Meta Keywords', hintText: 'e.g. formflow, no code, flutter forms', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 16),
                   TextField(
