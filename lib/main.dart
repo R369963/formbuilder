@@ -49,9 +49,9 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  final Widget initialHome;
+   final Widget? initialHome;
   
-  const MyApp({super.key, required this.initialHome});
+    MyApp({super.key,   this.initialHome});
 
   @override
   Widget build(BuildContext context) {
